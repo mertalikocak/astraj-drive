@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer metallic ring -->
+    <path
+        android:strokeColor="#C4C8D0"
+        android:strokeWidth="3.5"
+        android:pathData="M54,18 A36,36 0 1,0 54,90 A36,36 0 1,0 54,18 Z" />
+    <!-- Opel style horizontal flash lightning bolt -->
+    <path
+        android:fillColor="#FF3B00"
+        android:pathData="M32,54 L52,38 L48,50 L76,50 L56,66 L60,54 Z" />
+</vector>
+

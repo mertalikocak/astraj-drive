@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">Astra J Launcher</string>
+    <string name="launcher_description">Opel Astra J OEM Infotainment Launcher</string>
+    <string name="nav_title">Navigation</string>
+    <string name="music_title">Media &amp; Music</string>
+    <string name="bluetooth_title">Bluetooth</string>
+    <string name="phone_title">Phone</string>
+    <string name="apps_title">All Apps</string>
+    <string name="settings_title">Vehicle Settings</string>
+    <string name="radio_title">Radio</string>
+    <string name="search_apps">Search applications…</string>
+    <string name="no_apps_found">No applications found</string>
+    <string name="app_launch_failed">Failed to launch application</string>
+    <string name="accessibility_service_description">Topway Bluetooth müzik arayüzü kontrol ve teşhis servisi</string>
+</resources>
+

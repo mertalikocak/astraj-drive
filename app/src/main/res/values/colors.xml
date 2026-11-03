@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="opel_pure_black">#030304</color>
+    <color name="cockpit_black">#101113</color>
+    <color name="cockpit_surface">#181A1D</color>
+    <color name="cockpit_surface_elevated">#22242A</color>
+    <color name="astraj_red">#FF3B00</color>
+    <color name="astraj_red_dark">#B32400</color>
+    <color name="metallic_silver">#C4C8D0</color>
+    <color name="metallic_gray">#4A4F57</color>
+</resources>
+

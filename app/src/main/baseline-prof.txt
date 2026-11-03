@@ -1,0 +1,3 @@
+Lcom/astraj/launcher/**;
+HSPLcom/astraj/launcher/**;->*(...)
+SPLcom/astraj/launcher/**;->*(...)

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.AstraJLauncher" parent="android:Theme.Material.NoActionBar">
+        <!-- Launcher arka planıyla uyumlu splash önizlemesi: -->
+        <item name="android:windowBackground">@drawable/splash_background</item>
+
+        <!-- Sistem çubukları ve tam ekran ayarları -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowShowWallpaper">false</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+</resources>
