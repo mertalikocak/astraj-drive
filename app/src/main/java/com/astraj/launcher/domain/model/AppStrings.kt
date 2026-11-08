@@ -1,0 +1,128 @@
+package com.astraj.launcher.domain.model
+
+object AppStrings {
+    fun radio(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "RADYO" else "RADIO"
+    fun navigation(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "NAVİGASYON" else "NAVIGATION"
+    fun music(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "MÜZİK" else "MUSIC"
+    fun phone(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "TELEFON" else "PHONE"
+    fun internet(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "İNTERNET" else "INTERNET"
+    fun files(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "DOSYALAR" else "FILES"
+
+    // Default title resolver for default slots
+    fun slotTitle(slotId: String, lang: AppLanguage): String = when (slotId) {
+        CockpitMenuItem.SLOT_RADIO -> radio(lang)
+        CockpitMenuItem.SLOT_NAV -> navigation(lang)
+        CockpitMenuItem.SLOT_MUSIC -> music(lang)
+        CockpitMenuItem.SLOT_PHONE -> phone(lang)
+        CockpitMenuItem.SLOT_INTERNET -> internet(lang)
+        CockpitMenuItem.SLOT_FILES -> files(lang)
+        else -> slotId
+    }
+
+    // Bottom Bar
+    fun defaultMediaTitle(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "ASTRA MEDYA" else "ASTRA MEDIA"
+    fun mediaPlaying(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "ÇALIYOR • BLUETOOTH / MEDYA" else "PLAYING • BLUETOOTH / MEDIA"
+    fun mediaPlayerIdle(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "MEDYA OYNATICI" else "MEDIA PLAYER"
+
+    // Speedometer
+    fun speed(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "HIZ" else "SPEED"
+    fun speedUnit(lang: AppLanguage): String = "KM/H"
+    fun permissionRequired(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Konum izni gerekli, dokun" else "Location permission required, tap"
+    fun locationOff(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Konum kapalı, dokun" else "Location is off, tap"
+    fun searchingGps(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "GPS aranıyor..." else "Searching GPS..."
+
+    // Common UI
+    fun back(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "GERİ" else "BACK"
+    fun settings(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "AYARLAR" else "SETTINGS"
+    fun language(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "DİL" else "LANGUAGE"
+
+    // Settings Categories & Cards
+    fun catSizeAndFrame(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Boyut ve Çerçeve Ayarları" else "Size & Layout Settings"
+    fun catSizeAndFrameDesc(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Logo, menü boyutları, çerçeve boşlukları ve zaman ayarlı kırmızı ambiyans" else "Logo, menu sizing, frame padding and scheduled red ambient"
+
+    fun catPermissions(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "İzinler" else "Permissions"
+    fun catPermissionsDesc(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Varsayılan tema, Konum/GPS hız, Bluetooth medya ve öne gelme izinleri" else "Default theme, Location/GPS speed, Bluetooth media and overlay permissions"
+
+    fun catAndroidSettings(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Android Ayarları" else "Android Settings"
+    fun catAndroidSettingsDesc(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Cihazın orijinal sistem ve Android ayarlarını aç" else "Open device system and Android settings"
+
+    fun catResetDefaults(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Varsayılana Dön" else "Reset Defaults"
+    fun catResetDefaultsDesc(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Tüm boyut, ölçek ve tema ayarlarını fabrika ayarlarına sıfırla" else "Reset all size, scale and theme settings to factory defaults"
+
+    // Permissions Sub-Page
+    fun permDefaultLauncherTitle(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "VARSAYILAN TEMA (BAŞLATICI)" else "DEFAULT THEME (LAUNCHER)"
+    fun permDefaultLauncherBadgeGranted(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "[VARSAYILAN]" else "[DEFAULT]"
+    fun permDefaultLauncherBadgeDenied(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "[SEÇİLİ DEĞİL]" else "[NOT SELECTED]"
+    fun permDefaultLauncherDescGranted(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Astra J Launcher cihazın varsayılan ana ekranı olarak ayarlı." else "Astra J Launcher is set as the system default home app."
+    fun permDefaultLauncherDescDenied(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Cihaz açıldığında veya Home tuşuna basıldığında bu temanın gelmesi için varsayılan tema olarak seçin." else "Set as default launcher so the vehicle boots into this theme automatically."
+    fun btnOpenSettings(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "AYARI AÇ" else "OPEN SETTINGS"
+    fun btnSetDefault(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "VARSAYILAN YAP" else "SET AS DEFAULT"
+    fun btnGrantPermission(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "İZİN VER" else "GRANT"
+
+    fun permBluetoothTitle(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "BLUETOOTH & MEDYA BİLGİ ERİŞİMİ" else "BLUETOOTH & MEDIA ACCESS"
+    fun permBadgeOn(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "[AÇIK]" else "[ON]"
+    fun permBadgeOff(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "[KAPALI]" else "[OFF]"
+    fun permBluetoothDescGranted(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Erişim Açık: Bluetooth şarkı ve sanatçı bilgileri alt barda gösteriliyor." else "Access Granted: Bluetooth track and artist metadata are displayed in bottom bar."
+    fun permBluetoothDescDenied(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Bluetooth şarkı ve sanatçı adlarının alt barda görünmesi için bildirim erişimi iznini açın." else "Grant notification access to display Bluetooth track and artist names in bottom bar."
+
+    fun permLocationTitle(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "KONUM / GPS HIZ ERİŞİMİ" else "LOCATION / GPS SPEED ACCESS"
+    fun permLocationDescGranted(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Konum İzni Açık: Dijital ve analog hız göstergeleri GPS üzerinden gerçek araç hızını hesaplayabilir." else "Location Granted: Digital and analog speedometers calculate real vehicle speed via GPS."
+    fun permLocationDescDenied(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Hız göstergelerinin çalışabilmesi için hassas konum (GPS) erişim iznini açın." else "Grant precise location (GPS) permission for the speedometers to function."
+
+    fun permOverlayTitle(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "AÇILIŞTA OTOMATİK ÖNE GEL" else "AUTO BRING TO FRONT ON BOOT"
+    fun permOverlayDesc(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Cihaz veya kontak açıldığında launcher'ın kilitlenmeden veya başka uygulamanın arkasında kalmadan öne gelmesi için 'Diğer uygulamaların üzerinde görüntüleme' iznini açın." else "Enable 'Display over other apps' so the launcher comes to front automatically when ignition turns on."
+
+    // Size & Frame Sub-Page
+    fun settingFontFamily(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Yazı Tipi" else "Font Family"
+    fun settingUiScale(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Genel Arayüz Ölçeği" else "Overall UI Scale"
+    fun settingLogoSize(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Orta Logo / Gösterge Boyutu" else "Center Logo / Gauge Size"
+    fun settingMenuIconSize(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Sol / Sağ Menü İkon Boyutu" else "Side Menu Icon Size"
+    fun settingMenuTextSize(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Menü Yazı Boyutu" else "Menu Text Size"
+    fun settingMenuItemHeight(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Menü Satır Yüksekliği (Aralık)" else "Menu Row Height (Spacing)"
+    fun settingBottomBarHeight(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Alt Bar Yüksekliği" else "Bottom Bar Height"
+    fun settingRedAmbient(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Kırmızı Kokpit Ambiyansı" else "Red Cockpit Ambient Glow"
+
+    fun settingScheduleTitle(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Zaman Ayarlı Kırmızı Ambiyans (Gündüz / Gece)" else "Scheduled Red Ambient (Day / Night Mode)"
+    fun settingScheduleDesc(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Belirlenen saatlerde otomatik olarak gündüz veya gece parlaklığına geçer." else "Automatically switches between day and night brightness based on time."
+    fun settingDayStartHour(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Gündüz Başlangıç Saati" else "Day Mode Start Hour"
+    fun settingDayEndHour(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Gece Başlangıç Saati" else "Night Mode Start Hour"
+    fun settingDayIntensity(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Gündüz Parlaklığı" else "Day Mode Brightness"
+    fun settingNightIntensity(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Gece Parlaklığı" else "Night Mode Brightness"
+
+    fun settingPaddingSection(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Ekran Kenar Boşlukları (Padding)" else "Screen Edge Offsets (Padding)"
+    fun settingPaddingDesc(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Teybinizin çerçevesine tam oturması için kenarlardan boşluk verin." else "Adjust padding to fit your head unit screen frame perfectly."
+    fun settingTopOffset(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Üst Boşluk" else "Top Offset"
+    fun settingBottomOffset(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Alt Boşluk" else "Bottom Offset"
+    fun settingLeftOffset(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Sol Boşluk" else "Left Offset"
+    fun settingRightOffset(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Sağ Boşluk" else "Right Offset"
+
+    // Center Display Selector
+    fun centerSelectorTitle(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "ORTA GÖSTERGE SEÇİMİ" else "CENTER DISPLAY SELECTION"
+    fun settingCenterMode(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Merkez Gösterge Modu" else "Center Display Mode"
+    fun settingGpsWaitWidget(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "GPS Bekleme Ekranı" else "GPS Standby Screen"
+    fun settingGpsWaitWidgetDesc(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Hız göstergesi GPS sinyali ararken seçili bekleme ekranını gösterir." else "Displays the selected screen while speedometer is searching for GPS."
+    fun searchingGpsStandby(lang: AppLanguage, satellites: String): String {
+        val base = if (lang == AppLanguage.TURKISH) "GPS aranıyor" else "Searching GPS"
+        return if (satellites.isNotBlank()) "$base ($satellites)" else base
+    }
+    fun musicAnimTitle(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "MÜZİK ANİMASYONU" else "MUSIC ANIMATION"
+    fun musicAnim(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Müzik Animasyonu" else "Music Animation"
+    fun musicAnimDesc(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Müzik çalarken merkez bileşenin etrafında radyal halka animasyonu gösterir." else "Displays a radial ring animation around the center widget when music plays."
+    fun gpsInfoTitle(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "GPS BİLGİSİ" else "GPS INFORMATION"
+
+    // App Drawer
+    fun appsTitle(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "UYGULAMALAR" else "APPLICATIONS"
+    fun searchApps(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Uygulama ara..." else "Search apps..."
+    fun noAppsFound(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Uygulama bulunamadı" else "No applications found"
+
+    // Shortcut Assign Sheet
+    fun customizeShortcut(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "BUTON ÖZELLEŞTİR" else "CUSTOMIZE SHORTCUT"
+    fun selectApp(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Uygulama Seçin" else "Select Application"
+    fun selectIcon(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "İkon Seçin" else "Select Icon"
+    fun resetToDefault(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "VARSAYILANA DÖN" else "RESET DEFAULT"
+    fun save(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "KAYDET" else "SAVE"
+
+    // Toasts
+    fun defaultsReset(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Ayarlar varsayılana sıfırlandı" else "Settings reset to defaults"
+}
+

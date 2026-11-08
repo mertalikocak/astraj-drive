@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.astraj.launcher.domain.model.AppLanguage
 import com.astraj.launcher.ui.theme.OpelPrimaryRed
 import com.astraj.launcher.ui.theme.OpelTextPrimary
 import com.astraj.launcher.ui.theme.OpelTextSecondary
@@ -36,7 +37,8 @@ import java.util.Locale
 @Composable
 fun MinimalTopClock(
     fontFamily: FontFamily,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    appLanguage: AppLanguage = AppLanguage.TURKISH
 ) {
     var currentTime by remember { mutableStateOf(Date()) }
 
@@ -47,8 +49,9 @@ fun MinimalTopClock(
         }
     }
 
+    val locale = if (appLanguage == AppLanguage.TURKISH) Locale("tr", "TR") else Locale.ENGLISH
     val hoursMinutesFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
-    val dayDateFormat = remember { SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()) }
+    val dayDateFormat = remember(appLanguage) { SimpleDateFormat("EEEE, d MMMM yyyy", locale) }
 
     Column(
         modifier = modifier
@@ -96,7 +99,7 @@ fun MinimalTopClock(
 
         // Date and Day
         Text(
-            text = dayDateFormat.format(currentTime).uppercase(Locale.getDefault()),
+            text = dayDateFormat.format(currentTime).uppercase(locale),
             color = OpelTextSecondary,
             fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,

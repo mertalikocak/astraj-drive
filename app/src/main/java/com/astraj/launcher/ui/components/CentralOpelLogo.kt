@@ -27,27 +27,29 @@ import com.astraj.launcher.R
 import com.astraj.launcher.ui.theme.OpelMetallicDark
 import com.astraj.launcher.ui.theme.OpelMetallicSilver
 import com.astraj.launcher.ui.theme.OpelPrimaryRed
-import com.astraj.launcher.ui.theme.OpelPureBlack
 import com.astraj.launcher.ui.theme.OpelSecondaryRed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private var cachedOpelLogoBitmap: ImageBitmap? = null
+private val cachedLogoBitmaps = mutableMapOf<Int, ImageBitmap>()
 
 @Composable
 fun CentralOpelLogo(
     modifier: Modifier = Modifier,
     size: Dp = 190.dp,
-    glowIntensity: Float = 0.7f
+    glowIntensity: Float = 0.7f,
+    logoResId: Int = R.drawable.logo
 ) {
     val context = LocalContext.current
-    val logoBitmap by produceState<ImageBitmap?>(initialValue = cachedOpelLogoBitmap) {
+    val logoBitmap by produceState<ImageBitmap?>(initialValue = cachedLogoBitmaps[logoResId], key1 = logoResId) {
         if (value == null) {
             value = withContext(Dispatchers.IO) {
                 try {
-                    val bmp = BitmapFactory.decodeResource(context.resources, R.drawable.opel_logo)
+                    val bmp = BitmapFactory.decodeResource(context.resources, logoResId)
                     val imgBmp = bmp?.asImageBitmap()
-                    cachedOpelLogoBitmap = imgBmp
+                    if (imgBmp != null) {
+                        cachedLogoBitmaps[logoResId] = imgBmp
+                    }
                     imgBmp
                 } catch (e: Exception) {
                     null
@@ -59,17 +61,18 @@ fun CentralOpelLogo(
         modifier = modifier.size(size),
         contentAlignment = Alignment.Center
     ) {
-        // 0. Real Radiating Red Cockpit Halo (Bypasses Android shadow limits, 100% visible on car LCDs)
+        // 0. Real Radiating Red Cockpit Halo
         if (glowIntensity > 0.05f) {
+            val haloScale = 1.35f + (0.25f * (glowIntensity - 1.0f).coerceAtLeast(0f))
             Box(
                 modifier = Modifier
-                    .size(size * 1.45f)
+                    .size(size * haloScale)
                     .background(
                         Brush.radialGradient(
                             colors = listOf(
-                                OpelPrimaryRed.copy(alpha = 0.85f * glowIntensity),
-                                Color(0xFFFF2A36).copy(alpha = 0.50f * glowIntensity),
-                                Color(0xFFB3000C).copy(alpha = 0.20f * glowIntensity),
+                                OpelPrimaryRed.copy(alpha = (0.85f * glowIntensity).coerceIn(0f, 0.95f)),
+                                Color(0xFFFF2A36).copy(alpha = (0.50f * glowIntensity).coerceIn(0f, 0.80f)),
+                                Color(0xFFB3000C).copy(alpha = (0.20f * glowIntensity).coerceIn(0f, 0.50f)),
                                 Color.Transparent
                             )
                         ),
@@ -106,7 +109,7 @@ fun CentralOpelLogo(
                 .background(Color(0xFF090304))
                 .border(
                     width = 1.dp,
-                    color = OpelPrimaryRed.copy(alpha = 0.45f),
+                    color = OpelPrimaryRed.copy(alpha = (0.45f * glowIntensity).coerceIn(0f, 0.85f)),
                     shape = CircleShape
                 )
         )
@@ -153,7 +156,7 @@ fun CentralOpelLogo(
             if (logo != null) {
                 Image(
                     bitmap = logo,
-                    contentDescription = "Opel Logo",
+                    contentDescription = "Logo",
                     modifier = Modifier
                         .fillMaxSize(0.76f)
                         .padding(bottom = 2.dp),

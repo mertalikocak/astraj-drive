@@ -39,4 +39,5 @@ interface AppRepository {
     val mediaArtist: StateFlow<String>
     val isMediaPlaying: StateFlow<Boolean>
     val isNotificationAccessGranted: StateFlow<Boolean>
+    fun cleanup()
 }

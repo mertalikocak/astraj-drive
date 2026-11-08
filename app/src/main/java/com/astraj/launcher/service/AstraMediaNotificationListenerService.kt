@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.asStateFlow
 object MediaHub {
     private const val TAG = "MediaHub"
 
-    private val _mediaTitle = MutableStateFlow("OPEL MEDIA")
+    private val _mediaTitle = MutableStateFlow("")
     val mediaTitle: StateFlow<String> = _mediaTitle.asStateFlow()
 
     private val _mediaArtist = MutableStateFlow("")
@@ -137,6 +137,10 @@ class AstraMediaNotificationListenerService : NotificationListenerService() {
         try {
             mediaSessionManager?.removeOnActiveSessionsChangedListener(activeSessionsListener)
         } catch (ignored: Exception) {}
+        try {
+            MediaHub.activeMediaController?.unregisterCallback(controllerCallback)
+        } catch (ignored: Exception) {}
+        MediaHub.activeMediaController = null
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {

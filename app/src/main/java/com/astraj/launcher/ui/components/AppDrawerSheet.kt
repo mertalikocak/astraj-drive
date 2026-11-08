@@ -52,6 +52,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.astraj.launcher.domain.model.AppInfo
+import com.astraj.launcher.domain.model.AppLanguage
+import com.astraj.launcher.domain.model.AppStrings
 import com.astraj.launcher.ui.theme.OpelCockpitCard
 import com.astraj.launcher.ui.theme.OpelMetallicBorder
 import com.astraj.launcher.ui.theme.OpelMetallicDark
@@ -70,6 +72,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun AppDrawerScreen(
     apps: List<AppInfo>,
+    appLanguage: AppLanguage = AppLanguage.TURKISH,
     onAppClick: (AppInfo) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -157,7 +160,7 @@ fun AppDrawerScreen(
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = "UYGULAMALAR",
+                        text = AppStrings.appsTitle(appLanguage),
                         color = OpelTextPrimary,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
@@ -186,7 +189,7 @@ fun AppDrawerScreen(
                     onValueChange = { searchQuery = it },
                     placeholder = {
                         Text(
-                            text = "Uygulama ara…",
+                            text = AppStrings.searchApps(appLanguage),
                             color = OpelTextMuted,
                             fontSize = 12.sp
                         )

@@ -49,6 +49,9 @@ class MainViewModel(
     private val _isThemeSettingsVisible = MutableStateFlow(false)
     val isThemeSettingsVisible: StateFlow<Boolean> = _isThemeSettingsVisible.asStateFlow()
 
+    private val _isCenterSelectorVisible = MutableStateFlow(false)
+    val isCenterSelectorVisible: StateFlow<Boolean> = _isCenterSelectorVisible.asStateFlow()
+
     private val _launcherSettings = MutableStateFlow(LauncherSettings())
     val launcherSettings: StateFlow<LauncherSettings> = _launcherSettings.asStateFlow()
 
@@ -197,6 +200,14 @@ class MainViewModel(
         _isThemeSettingsVisible.value = false
     }
 
+    fun openCenterSelector() {
+        _isCenterSelectorVisible.value = true
+    }
+
+    fun closeCenterSelector() {
+        _isCenterSelectorVisible.value = false
+    }
+
     fun updateLauncherSettings(settings: LauncherSettings) {
         _launcherSettings.value = settings
         appRepository.saveLauncherSettings(settings)
@@ -294,9 +305,7 @@ class MainViewModel(
     }
 
     fun mediaPrevious() {
-        com.astraj.launcher.service.MediaControlBridge.sendPrevious {
-            appRepository.sendMediaKeyEvent(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
-        }
+        com.astraj.launcher.service.TwMediaKeys.prev()
     }
 
     fun mediaPlayPause() {
@@ -304,8 +313,11 @@ class MainViewModel(
     }
 
     fun mediaNext() {
-        com.astraj.launcher.service.MediaControlBridge.sendNext {
-            appRepository.sendMediaKeyEvent(KeyEvent.KEYCODE_MEDIA_NEXT)
-        }
+        com.astraj.launcher.service.TwMediaKeys.next()
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        appRepository.cleanup()
     }
 }

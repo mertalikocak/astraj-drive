@@ -42,6 +42,10 @@ class AppRepositoryImpl(
     private val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
     private val prefs: SharedPreferences = context.getSharedPreferences("astraj_shortcuts_prefs", Context.MODE_PRIVATE)
 
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private var bluetoothReceiver: BroadcastReceiver? = null
+    private var mediaReceiver: BroadcastReceiver? = null
+
     private val _appsState = MutableStateFlow<List<AppInfo>>(emptyList())
     override fun getInstalledApps(): Flow<List<AppInfo>> = _appsState.asStateFlow()
 
@@ -75,7 +79,7 @@ class AppRepositoryImpl(
                     .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
                     .build()
 
-                cm.registerNetworkCallback(request, object : ConnectivityManager.NetworkCallback() {
+                val callback = object : ConnectivityManager.NetworkCallback() {
                     override fun onAvailable(network: Network) {
                         _isWifiConnected.value = true
                     }
@@ -83,7 +87,9 @@ class AppRepositoryImpl(
                     override fun onLost(network: Network) {
                         _isWifiConnected.value = false
                     }
-                })
+                }
+                networkCallback = callback
+                cm.registerNetworkCallback(request, callback)
             } catch (e: Exception) {
                 Log.w(TAG, "Network monitoring error", e)
             }
@@ -97,12 +103,14 @@ class AppRepositoryImpl(
             _isBluetoothEnabled.value = btAdapter?.isEnabled == true
 
             val filter = IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED)
-            context.registerReceiver(object : BroadcastReceiver() {
+            val receiver = object : BroadcastReceiver() {
                 override fun onReceive(c: Context?, intent: Intent?) {
                     val state = intent?.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)
                     _isBluetoothEnabled.value = (state == BluetoothAdapter.STATE_ON)
                 }
-            }, filter)
+            }
+            bluetoothReceiver = receiver
+            context.registerReceiver(receiver, filter)
         } catch (e: Exception) {
             Log.w(TAG, "Bluetooth monitoring error", e)
         }
@@ -178,6 +186,7 @@ class AppRepositoryImpl(
                 }
             }
         }
+        mediaReceiver = receiver
 
         try {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
@@ -316,6 +325,12 @@ class AppRepositoryImpl(
     }
 
     override fun getLauncherSettings(): com.astraj.launcher.domain.model.LauncherSettings {
+        val langStr = prefs.getString("setting_language", com.astraj.launcher.domain.model.AppLanguage.TURKISH.name)
+        val appLanguage = try {
+            com.astraj.launcher.domain.model.AppLanguage.valueOf(langStr ?: "")
+        } catch (e: Exception) {
+            com.astraj.launcher.domain.model.AppLanguage.TURKISH
+        }
         val fontName = prefs.getString("setting_font", com.astraj.launcher.domain.model.LauncherFontFamily.MODERN_SANS.name)
         val fontFamily = try {
             com.astraj.launcher.domain.model.LauncherFontFamily.valueOf(fontName ?: "")
@@ -333,7 +348,22 @@ class AppRepositoryImpl(
         val bottomOffset = prefs.getFloat("setting_bottom_offset", 0f)
         val leftOffset = prefs.getFloat("setting_left_offset", 0f)
         val rightOffset = prefs.getFloat("setting_right_offset", 0f)
+        val scheduleEnabled = prefs.getBoolean("setting_red_ambient_schedule_enabled", false)
+        val dayStartHour = prefs.getInt("setting_red_ambient_day_start_hour", 8)
+        val dayEndHour = prefs.getInt("setting_red_ambient_day_end_hour", 18)
+        val dayIntensity = prefs.getFloat("setting_red_ambient_day_intensity", 2.0f)
+        val nightIntensity = prefs.getFloat("setting_red_ambient_night_intensity", 1.0f)
+        val displayModeName = prefs.getString("setting_center_display_mode", com.astraj.launcher.domain.model.CenterDisplayMode.APP_LOGO.name)
+        val centerDisplayMode = try {
+            com.astraj.launcher.domain.model.CenterDisplayMode.valueOf(displayModeName ?: "")
+        } catch (e: Exception) {
+            com.astraj.launcher.domain.model.CenterDisplayMode.APP_LOGO
+        }
+        val waitWidgetStr = prefs.getString("center_wait_widget", com.astraj.launcher.domain.model.CenterWaitWidget.LOGO.id)
+        val centerWaitWidget = com.astraj.launcher.domain.model.CenterWaitWidget.fromId(waitWidgetStr)
+        val musicAnim = prefs.getBoolean("center_music_anim", false)
         return com.astraj.launcher.domain.model.LauncherSettings(
+            appLanguage = appLanguage,
             fontFamily = fontFamily,
             centerLogoSize = logoSize,
             menuIconSize = iconSize,
@@ -345,12 +375,21 @@ class AppRepositoryImpl(
             topOffsetDp = topOffset,
             bottomOffsetDp = bottomOffset,
             leftOffsetDp = leftOffset,
-            rightOffsetDp = rightOffset
+            rightOffsetDp = rightOffset,
+            redAmbientScheduleEnabled = scheduleEnabled,
+            redAmbientDayStartHour = dayStartHour,
+            redAmbientDayEndHour = dayEndHour,
+            redAmbientDayIntensity = dayIntensity,
+            redAmbientNightIntensity = nightIntensity,
+            centerDisplayMode = centerDisplayMode,
+            centerWaitWidget = centerWaitWidget,
+            centerMusicAnim = musicAnim
         )
     }
 
     override fun saveLauncherSettings(settings: com.astraj.launcher.domain.model.LauncherSettings) {
         prefs.edit()
+            .putString("setting_language", settings.appLanguage.name)
             .putString("setting_font", settings.fontFamily.name)
             .putFloat("setting_logo_size", settings.centerLogoSize)
             .putFloat("setting_icon_size", settings.menuIconSize)
@@ -363,6 +402,14 @@ class AppRepositoryImpl(
             .putFloat("setting_bottom_offset", settings.bottomOffsetDp)
             .putFloat("setting_left_offset", settings.leftOffsetDp)
             .putFloat("setting_right_offset", settings.rightOffsetDp)
+            .putBoolean("setting_red_ambient_schedule_enabled", settings.redAmbientScheduleEnabled)
+            .putInt("setting_red_ambient_day_start_hour", settings.redAmbientDayStartHour)
+            .putInt("setting_red_ambient_day_end_hour", settings.redAmbientDayEndHour)
+            .putFloat("setting_red_ambient_day_intensity", settings.redAmbientDayIntensity)
+            .putFloat("setting_red_ambient_night_intensity", settings.redAmbientNightIntensity)
+            .putString("setting_center_display_mode", settings.centerDisplayMode.name)
+            .putString("center_wait_widget", settings.centerWaitWidget.id)
+            .putBoolean("center_music_anim", settings.centerMusicAnim)
             .apply()
     }
 
@@ -614,6 +661,35 @@ class AppRepositoryImpl(
             com.astraj.launcher.service.MediaHub.sendMediaCommand(keyCode)
         } catch (e: Exception) {
             Log.e(TAG, "Error sending media key event $keyCode", e)
+        }
+    }
+
+    override fun cleanup() {
+        networkCallback?.let { callback ->
+            try {
+                connectivityManager?.unregisterNetworkCallback(callback)
+            } catch (e: Exception) {
+                Log.w(TAG, "Error unregistering network callback", e)
+            }
+            networkCallback = null
+        }
+
+        bluetoothReceiver?.let { receiver ->
+            try {
+                context.unregisterReceiver(receiver)
+            } catch (e: Exception) {
+                Log.w(TAG, "Error unregistering bluetooth receiver", e)
+            }
+            bluetoothReceiver = null
+        }
+
+        mediaReceiver?.let { receiver ->
+            try {
+                context.unregisterReceiver(receiver)
+            } catch (e: Exception) {
+                Log.w(TAG, "Error unregistering media receiver", e)
+            }
+            mediaReceiver = null
         }
     }
 

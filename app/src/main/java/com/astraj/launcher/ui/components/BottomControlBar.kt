@@ -39,6 +39,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.astraj.launcher.domain.model.AppLanguage
+import com.astraj.launcher.domain.model.AppStrings
 import com.astraj.launcher.ui.theme.OpelCockpitCard
 import com.astraj.launcher.ui.theme.OpelMetallicDark
 import com.astraj.launcher.ui.theme.OpelMetallicSilver
@@ -61,6 +63,7 @@ fun BottomControlBar(
     onOpenSettings: () -> Unit,
     onOpenMusic: () -> Unit = {},
     barHeightDp: Float = 76f,
+    appLanguage: AppLanguage = AppLanguage.TURKISH,
     modifier: Modifier = Modifier
 ) {
     val scale = (barHeightDp / 72f).coerceIn(0.75f, 1.6f)
@@ -161,7 +164,7 @@ fun BottomControlBar(
                     verticalArrangement = Arrangement.Center
                 ) {
                     Text(
-                        text = mediaTitle.ifBlank { "OPEL MEDYA" },
+                        text = mediaTitle.ifBlank { AppStrings.defaultMediaTitle(appLanguage) },
                         color = OpelTextPrimary,
                         fontSize = titleFontSize,
                         fontWeight = FontWeight.Bold,
@@ -173,8 +176,8 @@ fun BottomControlBar(
                     Text(
                         text = when {
                             mediaArtist.isNotBlank() -> mediaArtist
-                            isPlaying -> "ÇALIYOR • BLUETOOTH / MEDYA"
-                            else -> "MEDYA OYNATICI"
+                            isPlaying -> AppStrings.mediaPlaying(appLanguage)
+                            else -> AppStrings.mediaPlayerIdle(appLanguage)
                         },
                         color = if (isPlaying) OpelPrimaryRed else OpelTextMuted,
                         fontSize = artistFontSize,

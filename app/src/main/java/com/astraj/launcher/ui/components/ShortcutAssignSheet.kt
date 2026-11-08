@@ -30,6 +30,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -62,6 +63,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.astraj.launcher.domain.model.ActionType
 import com.astraj.launcher.domain.model.AppInfo
+import com.astraj.launcher.domain.model.AppLanguage
+import com.astraj.launcher.domain.model.AppStrings
 import com.astraj.launcher.domain.model.AutomotiveIconPack
 import com.astraj.launcher.domain.model.CockpitMenuItem
 import com.astraj.launcher.domain.repository.CustomShortcutConfig
@@ -85,6 +88,7 @@ import com.astraj.launcher.ui.theme.OpelTextSecondary
 fun ShortcutAssignSheet(
     slot: CockpitMenuItem,
     apps: List<AppInfo>,
+    appLanguage: AppLanguage = AppLanguage.TURKISH,
     onSaveCustomShortcut: (CustomShortcutConfig) -> Unit,
     onResetToDefault: () -> Unit,
     onDismiss: () -> Unit
@@ -139,10 +143,37 @@ fun ShortcutAssignSheet(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xF5050507))
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .background(OpelPureBlack)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        // Cockpit Ambient Horizon Accents
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(60.dp)
+                .align(Alignment.TopCenter)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(Color(0x35E10613), Color.Transparent)
+                    )
+                )
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(80.dp)
+                .align(Alignment.BottomCenter)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(Color.Transparent, Color(0x40E10613))
+                    )
+                )
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp, vertical = 12.dp)
+        ) {
             // TOP HEADER BAR
             Row(
                 modifier = Modifier
@@ -152,6 +183,26 @@ fun ShortcutAssignSheet(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    Button(
+                        onClick = onDismiss,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = OpelCockpitCard,
+                            contentColor = OpelTextPrimary
+                        ),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, OpelMetallicBorder),
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Geri",
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(text = AppStrings.back(appLanguage), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+
+                    Spacer(modifier = Modifier.width(14.dp))
                     Box(
                         modifier = Modifier
                             .width(4.dp)
@@ -161,7 +212,7 @@ fun ShortcutAssignSheet(
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = "BUTON ÖZELLEŞTİR:",
+                        text = "${AppStrings.customizeShortcut(appLanguage)}:",
                         color = OpelTextMuted,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
@@ -176,7 +227,7 @@ fun ShortcutAssignSheet(
                             .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
-                            text = slot.title,
+                            text = slot.getDisplayTitle(appLanguage),
                             color = OpelPrimaryRed,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
@@ -207,7 +258,7 @@ fun ShortcutAssignSheet(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "VARSAYILANA DÖN",
+                                text = AppStrings.resetToDefault(appLanguage),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -231,7 +282,7 @@ fun ShortcutAssignSheet(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "KAPAT",
+                            text = if (appLanguage == AppLanguage.TURKISH) "KAPAT" else "CLOSE",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.sp
@@ -351,7 +402,10 @@ fun ShortcutAssignSheet(
 
                     // 3. Icon Gallery (Original Icon + Expanded Automotive Icon Pack)
                     Text(
-                        text = "İKON SEÇİN (Monokrom ikonlar kokpitle tam uyum sağlar):",
+                        text = if (appLanguage == AppLanguage.TURKISH)
+                            "İKON SEÇİN (Monokrom ikonlar kokpitle tam uyum sağlar):"
+                        else
+                            "SELECT ICON (Monochrome icons match cockpit styling):",
                         color = OpelTextMuted,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
@@ -491,7 +545,7 @@ fun ShortcutAssignSheet(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "KAYDET VE KOKPİTE UYGULA",
+                            text = if (appLanguage == AppLanguage.TURKISH) "KAYDET VE KOKPİTE UYGULA" else "SAVE & APPLY TO COCKPIT",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.8.sp
@@ -518,7 +572,7 @@ fun ShortcutAssignSheet(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "AÇILACAK HEDEF UYGULAMA (${filteredApps.size})",
+                            text = if (appLanguage == AppLanguage.TURKISH) "AÇILACAK HEDEF UYGULAMA (${filteredApps.size})" else "TARGET APPLICATION (${filteredApps.size})",
                             color = OpelTextSecondary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
@@ -530,7 +584,7 @@ fun ShortcutAssignSheet(
                             onValueChange = { searchQuery = it },
                             placeholder = {
                                 Text(
-                                    text = "Uygulama ara…",
+                                    text = AppStrings.searchApps(appLanguage),
                                     color = OpelTextMuted,
                                     fontSize = 11.sp
                                 )

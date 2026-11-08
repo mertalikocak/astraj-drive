@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.astraj.launcher.domain.model.AppLanguage
 import com.astraj.launcher.domain.model.CockpitMenuItem
 import com.astraj.launcher.ui.theme.OpelMetallicSilver
 import com.astraj.launcher.ui.theme.OpelPrimaryRed
@@ -50,7 +51,8 @@ fun SideNavMenu(
     onItemClick: (CockpitMenuItem) -> Unit,
     onItemLongClick: (CockpitMenuItem) -> Unit,
     modifier: Modifier = Modifier,
-    isRightAligned: Boolean = false
+    isRightAligned: Boolean = false,
+    appLanguage: AppLanguage = AppLanguage.TURKISH
 ) {
     Column(
         modifier = modifier,
@@ -64,6 +66,7 @@ fun SideNavMenu(
                 textSize = textSize,
                 itemHeight = itemHeight,
                 isRightAligned = isRightAligned,
+                appLanguage = appLanguage,
                 onClick = { onItemClick(item) },
                 onLongClick = { onItemLongClick(item) }
             )
@@ -102,11 +105,13 @@ private fun SideNavMenuItem(
     textSize: TextUnit,
     itemHeight: Dp,
     isRightAligned: Boolean,
+    appLanguage: AppLanguage,
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
+    val displayLabel = item.getDisplayTitle(appLanguage)
 
     Row(
         modifier = Modifier
@@ -143,7 +148,7 @@ private fun SideNavMenuItem(
             if (item.useOriginalAppIcon && item.customIcon != null) {
                 Image(
                     bitmap = item.customIcon.asImageBitmap(),
-                    contentDescription = item.displayTitle,
+                    contentDescription = displayLabel,
                     modifier = Modifier
                         .size(iconSize)
                         .clip(RoundedCornerShape(4.dp))
@@ -151,7 +156,7 @@ private fun SideNavMenuItem(
             } else {
                 Icon(
                     imageVector = item.resolvedVectorIcon,
-                    contentDescription = item.displayTitle,
+                    contentDescription = displayLabel,
                     modifier = Modifier.size(iconSize),
                     tint = if (isPressed) OpelPrimaryRed else OpelMetallicSilver
                 )
@@ -160,7 +165,7 @@ private fun SideNavMenuItem(
             Spacer(modifier = Modifier.width(12.dp))
 
             Text(
-                text = item.displayTitle,
+                text = displayLabel,
                 color = if (isPressed) OpelPrimaryRed else OpelTextPrimary,
                 fontSize = textSize,
                 fontWeight = FontWeight.Bold,
@@ -172,7 +177,7 @@ private fun SideNavMenuItem(
         } else {
             // Right menu: [Label] [Icon/Logo] [Indicator bar]
             Text(
-                text = item.displayTitle,
+                text = displayLabel,
                 color = if (isPressed) OpelPrimaryRed else OpelTextPrimary,
                 fontSize = textSize,
                 fontWeight = FontWeight.Bold,
@@ -187,7 +192,7 @@ private fun SideNavMenuItem(
             if (item.useOriginalAppIcon && item.customIcon != null) {
                 Image(
                     bitmap = item.customIcon.asImageBitmap(),
-                    contentDescription = item.displayTitle,
+                    contentDescription = displayLabel,
                     modifier = Modifier
                         .size(iconSize)
                         .clip(RoundedCornerShape(4.dp))
@@ -195,7 +200,7 @@ private fun SideNavMenuItem(
             } else {
                 Icon(
                     imageVector = item.resolvedVectorIcon,
-                    contentDescription = item.displayTitle,
+                    contentDescription = displayLabel,
                     modifier = Modifier.size(iconSize),
                     tint = if (isPressed) OpelPrimaryRed else OpelMetallicSilver
                 )

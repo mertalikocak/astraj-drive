@@ -163,6 +163,10 @@ data class CockpitMenuItem(
     val displayTitle: String
         get() = customLabel?.uppercase() ?: title
 
+    fun getDisplayTitle(lang: AppLanguage): String {
+        return customLabel?.uppercase() ?: AppStrings.slotTitle(slotId, lang)
+    }
+
     val isCustomized: Boolean
         get() = !customPackageName.isNullOrBlank()
 

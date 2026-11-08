@@ -19,20 +19,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var viewModel: MainViewModel
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val processStart = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
-            android.os.Process.getStartElapsedRealtime()
-        } else {
-            android.os.SystemClock.elapsedRealtime()
-        }
-        val onCreateElapsed = android.os.SystemClock.elapsedRealtime() - processStart
-        val startupMsg = "onCreate start: ${onCreateElapsed}ms from process start"
-        android.util.Log.i("STARTUP", startupMsg)
-        com.astraj.launcher.diagnostic.DiagLog.log(applicationContext, "[STARTUP] $startupMsg")
-
         super.onCreate(savedInstanceState)
         hideSystemBars()
-
-        com.astraj.launcher.service.MediaControlBridge.init(applicationContext)
 
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
             if (checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -41,6 +29,12 @@ class MainActivity : ComponentActivity() {
         }
 
         val repository = AppRepositoryImpl(applicationContext)
+
+        // GPS'i sıcak tut ve başlangıç durumunu senkron hesapla
+        com.astraj.launcher.service.SpeedProvider.init(applicationContext)
+        if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            com.astraj.launcher.service.SpeedProvider.startListening(applicationContext)
+        }
 
         // Initialize and start background Topway Bluetooth Logcat Service
         com.astraj.launcher.service.TopwayBtLogcatWatcher.start(applicationContext)
@@ -76,10 +70,6 @@ class MainActivity : ComponentActivity() {
                 MainScreen(viewModel = viewModel)
             }
             androidx.compose.runtime.LaunchedEffect(Unit) {
-                val fullyDrawnElapsed = android.os.SystemClock.elapsedRealtime() - processStart
-                val fullyDrawnMsg = "First composition complete (fully drawn): ${fullyDrawnElapsed}ms from process start"
-                android.util.Log.i("STARTUP", fullyDrawnMsg)
-                com.astraj.launcher.diagnostic.DiagLog.log(applicationContext, "[STARTUP] $fullyDrawnMsg")
                 try {
                     reportFullyDrawn()
                 } catch (e: Exception) {
