@@ -344,7 +344,10 @@ class MainViewModel(
         updateJob?.cancel()
         updateJob = viewModelScope.launch {
             _updateState.value = UpdateState.Checking
-            _updateState.value = AppUpdateManager.checkLatestRelease(currentVersionName)
+            _updateState.value = AppUpdateManager.checkLatestRelease(
+                currentVersion = currentVersionName,
+                preferDebug = BuildConfig.DEBUG
+            )
         }
     }
 

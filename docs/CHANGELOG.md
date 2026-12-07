@@ -1,5 +1,20 @@
 # Changelog
 
+### [2026-12-07] - Publish Debug APK Alongside Release APK
+
+**Summary:** Updated GitHub Actions release workflow to also build and attach `AstraJDrive-<tag>-debug.apk` alongside the release APK, and updated the in-app updater to select the matching variant (`BuildConfig.DEBUG`) from release assets.
+**Modified files:**
+- `.github/workflows/release.yml`
+- `app/src/main/java/com/astraj/launcher/update/VersionComparator.kt`
+- `app/src/main/java/com/astraj/launcher/update/AppUpdateManager.kt`
+- `app/src/main/java/com/astraj/launcher/ui/main/MainViewModel.kt`
+- `app/src/test/java/com/astraj/launcher/update/VersionComparatorTest.kt`
+**Technical details:**
+- Added `selectApkAsset(candidates, preferDebug)` so release builds ignore `-debug.apk` assets (which sort alphabetically before the release `.apk`) and debug builds prefer `-debug.apk`.
+**Tests:**
+- `gradlew.bat testDebugUnitTest`: PASSED (`TopwayParserTest`: 3/3 passed, `VersionComparatorTest`: 4/4 passed).
+- `gradlew.bat assembleDebug assembleRelease`: PASSED.
+
 ### [2026-12-07] - GitHub Releases CI & In-App APK Updater
 
 **Summary:** Added automated GitHub Releases APK publishing via GitHub Actions and an in-app update checker/downloader/installer in the Settings screen.

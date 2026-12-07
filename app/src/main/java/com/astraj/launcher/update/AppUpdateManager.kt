@@ -70,7 +70,10 @@ object AppUpdateManager {
     private const val UPDATE_CACHE_DIR = "updates"
     private const val UPDATE_APK_NAME = "AstraJDrive-update.apk"
 
-    suspend fun checkLatestRelease(currentVersion: String): UpdateState = withContext(Dispatchers.IO) {
+    suspend fun checkLatestRelease(
+        currentVersion: String,
+        preferDebug: Boolean = false
+    ): UpdateState = withContext(Dispatchers.IO) {
         var connection: HttpURLConnection? = null
         try {
             val url = URL(LATEST_RELEASE_API_URL)
@@ -86,7 +89,7 @@ object AppUpdateManager {
             when {
                 code == HttpURLConnection.HTTP_OK -> {
                     val body = connection.inputStream.bufferedReader().use { it.readText() }
-                    val release = parseLatestReleaseJson(body)
+                    val release = parseLatestReleaseJson(body, preferDebug)
                         ?: return@withContext UpdateState.Error(UpdateError.NO_APK_ASSET)
 
                     if (VersionComparator.isNewer(release.versionName, currentVersion)) {

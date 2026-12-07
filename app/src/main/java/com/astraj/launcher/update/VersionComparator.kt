@@ -50,11 +50,38 @@ object VersionComparator {
     }
 }
 
+internal data class ApkAssetCandidate(
+    val name: String,
+    val downloadUrl: String,
+    val sizeBytes: Long
+)
+
+/**
+ * Selects the matching `.apk` asset for the running build type ([preferDebug]).
+ */
+internal fun selectApkAsset(
+    candidates: List<ApkAssetCandidate>,
+    preferDebug: Boolean
+): ApkAssetCandidate? {
+    val validApks = candidates.filter {
+        it.name.endsWith(".apk", ignoreCase = true) && it.downloadUrl.isNotBlank()
+    }
+    if (validApks.isEmpty()) return null
+
+    return if (preferDebug) {
+        validApks.firstOrNull { it.name.contains("debug", ignoreCase = true) }
+            ?: validApks.first()
+    } else {
+        validApks.firstOrNull { !it.name.contains("debug", ignoreCase = true) }
+            ?: validApks.first()
+    }
+}
+
 /**
  * Parses the GitHub `/releases/latest` JSON payload into [ReleaseInfo], or returns null
  * if the JSON is invalid or contains no `.apk` asset.
  */
-fun parseLatestReleaseJson(jsonText: String): ReleaseInfo? {
+fun parseLatestReleaseJson(jsonText: String, preferDebug: Boolean = false): ReleaseInfo? {
     return try {
         val root = JSONObject(jsonText)
         val tagName = root.optString("tag_name", "").trim()
@@ -64,24 +91,30 @@ fun parseLatestReleaseJson(jsonText: String): ReleaseInfo? {
         val publishedAt = root.optString("published_at", "").trim()
         val assets = root.optJSONArray("assets") ?: return null
 
-        for (i in 0 until assets.length()) {
-            val asset = assets.optJSONObject(i) ?: continue
-            val name = asset.optString("name", "").trim()
-            val downloadUrl = asset.optString("browser_download_url", "").trim()
-            if (name.endsWith(".apk", ignoreCase = true) && downloadUrl.isNotEmpty()) {
-                val versionName = VersionComparator.normalize(tagName).ifBlank { tagName }
-                return ReleaseInfo(
-                    tagName = tagName,
-                    versionName = versionName,
-                    releaseNotes = releaseNotes,
-                    apkDownloadUrl = downloadUrl,
-                    apkFileName = name,
-                    apkSizeBytes = asset.optLong("size", 0L),
-                    publishedAt = publishedAt
+        val candidates = buildList {
+            for (i in 0 until assets.length()) {
+                val asset = assets.optJSONObject(i) ?: continue
+                add(
+                    ApkAssetCandidate(
+                        name = asset.optString("name", "").trim(),
+                        downloadUrl = asset.optString("browser_download_url", "").trim(),
+                        sizeBytes = asset.optLong("size", 0L)
+                    )
                 )
             }
         }
-        null
+
+        val selected = selectApkAsset(candidates, preferDebug) ?: return null
+        val versionName = VersionComparator.normalize(tagName).ifBlank { tagName }
+        ReleaseInfo(
+            tagName = tagName,
+            versionName = versionName,
+            releaseNotes = releaseNotes,
+            apkDownloadUrl = selected.downloadUrl,
+            apkFileName = selected.name,
+            apkSizeBytes = selected.sizeBytes,
+            publishedAt = publishedAt
+        )
     } catch (_: Exception) {
         null
     }

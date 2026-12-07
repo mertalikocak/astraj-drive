@@ -31,4 +31,18 @@ class VersionComparatorTest {
         assertFalse(VersionComparator.isNewer("v1.0.2", "1.0.10"))
         assertFalse(VersionComparator.isNewer("", "1.0.0"))
     }
+
+    @Test
+    fun `selectApkAsset picks release or debug matching preferDebug`() {
+        val candidates = listOf(
+            ApkAssetCandidate("AstraJDrive-v1.0.0-debug.apk", "https://example.com/debug.apk", 100L),
+            ApkAssetCandidate("AstraJDrive-v1.0.0.apk", "https://example.com/release.apk", 90L)
+        )
+
+        val releasePick = selectApkAsset(candidates, preferDebug = false)
+        assertEquals("AstraJDrive-v1.0.0.apk", releasePick?.name)
+
+        val debugPick = selectApkAsset(candidates, preferDebug = true)
+        assertEquals("AstraJDrive-v1.0.0-debug.apk", debugPick?.name)
+    }
 }

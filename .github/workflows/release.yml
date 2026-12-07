@@ -52,22 +52,25 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Run unit tests and build release APK
+      - name: Run unit tests and build release & debug APKs
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew testDebugUnitTest assembleRelease
+        run: ./gradlew testDebugUnitTest assembleRelease assembleDebug
 
-      - name: Prepare versioned APK artifact
+      - name: Prepare versioned APK artifacts
         run: |
           cp app/build/outputs/apk/release/app-release.apk "AstraJDrive-${TAG_NAME}.apk"
-          ls -lh "AstraJDrive-${TAG_NAME}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "AstraJDrive-${TAG_NAME}-debug.apk"
+          ls -lh "AstraJDrive-${TAG_NAME}.apk" "AstraJDrive-${TAG_NAME}-debug.apk"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.TAG_NAME }}
           name: Astra J Drive ${{ env.TAG_NAME }}
-          files: AstraJDrive-${{ env.TAG_NAME }}.apk
+          files: |
+            AstraJDrive-${{ env.TAG_NAME }}.apk
+            AstraJDrive-${{ env.TAG_NAME }}-debug.apk
           generate_release_notes: true

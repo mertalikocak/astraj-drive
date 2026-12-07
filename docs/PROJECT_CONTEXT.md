@@ -38,7 +38,8 @@ Astra J Drive (`com.astraj.launcher`) is an Android automotive home launcher bui
   - Added `INTERNET`, `REQUEST_INSTALL_PACKAGES`, `FileProvider`, and `res/xml/file_paths.xml`.
   - Implemented `VersionComparator.kt` and `AppUpdateManager.kt` under `app/src/main/java/com/astraj/launcher/update/`.
   - Wired `MainViewModel`, `MainScreen`, `AppStrings`, and `ThemeSettingsSheet` with the new **Uygulama Güncelleme / App Updates** settings sub-page.
-  - Added `VersionComparatorTest.kt` and verified `testDebugUnitTest` (6/6 passing) and `assembleDebug assembleRelease` (both successful).
+  - Added `VersionComparatorTest.kt` and verified `testDebugUnitTest` (7/7 passing) and `assembleDebug assembleRelease` (both successful).
+  - Updated `.github/workflows/release.yml` and updater variant matching (`BuildConfig.DEBUG`) so both `AstraJDrive-<tag>.apk` and `AstraJDrive-<tag>-debug.apk` are published on GitHub Releases.
 - **Remaining/incomplete work:**
   - User needs to generate/configure a persistent release keystore in GitHub Secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) so future in-app updates share the same signing certificate.
   - Commit and push changes + tag `v1.0.0` (kept local per git push rule).
