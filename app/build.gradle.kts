@@ -47,14 +47,15 @@ android {
     }
 
     buildTypes {
+        val releaseConfig = signingConfigs.getByName("release")
+        val hasReleaseKeystore = releaseConfig.storeFile?.exists() == true &&
+            !releaseConfig.storePassword.isNullOrBlank() &&
+            !releaseConfig.keyAlias.isNullOrBlank() &&
+            !releaseConfig.keyPassword.isNullOrBlank()
+
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            val releaseConfig = signingConfigs.getByName("release")
-            val hasReleaseKeystore = releaseConfig.storeFile?.exists() == true &&
-                !releaseConfig.storePassword.isNullOrBlank() &&
-                !releaseConfig.keyAlias.isNullOrBlank() &&
-                !releaseConfig.keyPassword.isNullOrBlank()
             signingConfig = if (hasReleaseKeystore) {
                 releaseConfig
             } else {
@@ -68,6 +69,9 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             isDebuggable = true
+            if (hasReleaseKeystore) {
+                signingConfig = releaseConfig
+            }
         }
     }
 

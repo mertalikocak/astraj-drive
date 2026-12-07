@@ -116,6 +116,7 @@ fun ThemeSettingsSheet(
     currentSettings: LauncherSettings,
     isNotificationAccessGranted: Boolean,
     currentVersionName: String,
+    isDebugBuild: Boolean,
     updateState: UpdateState,
     onCheckForUpdates: () -> Unit,
     onDownloadUpdate: (ReleaseInfo) -> Unit,
@@ -200,6 +201,7 @@ fun ThemeSettingsSheet(
                             lang = lang,
                             currentTheme = draftSettings.launcherTheme,
                             currentVersionName = currentVersionName,
+                            isDebugBuild = isDebugBuild,
                             updateState = updateState,
                             onLanguageChange = { newLang ->
                                 updateSettings(draftSettings.copy(appLanguage = newLang))
@@ -260,6 +262,7 @@ fun ThemeSettingsSheet(
                         UpdatesSettingsView(
                             lang = lang,
                             currentVersionName = currentVersionName,
+                            isDebugBuild = isDebugBuild,
                             updateState = updateState,
                             onCheckForUpdates = onCheckForUpdates,
                             onDownloadUpdate = onDownloadUpdate,
@@ -283,6 +286,7 @@ private fun RootSettingsView(
     lang: AppLanguage,
     currentTheme: LauncherTheme,
     currentVersionName: String,
+    isDebugBuild: Boolean,
     updateState: UpdateState,
     onLanguageChange: (AppLanguage) -> Unit,
     onThemeChange: (LauncherTheme) -> Unit,
@@ -336,6 +340,24 @@ private fun RootSettingsView(
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp
                 )
+                if (isDebugBuild) {
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color(0x28FF9800))
+                            .border(1.dp, Color(0xFFFF9800), RoundedCornerShape(6.dp))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = "${AppStrings.debugBadge(lang)} • v$currentVersionName",
+                            color = Color(0xFFFFB74D),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 0.8.sp
+                        )
+                    }
+                }
             }
 
             // Right side: Language Selector pills & Close button
@@ -518,10 +540,13 @@ private fun RootSettingsView(
             }
 
             // Row 3: App Updates
-            val updatesSubtitle = if (updateState is UpdateState.UpdateAvailable) {
-                AppStrings.catUpdatesAvailableBadge(lang, updateState.release.versionName)
-            } else {
-                AppStrings.catUpdatesDesc(lang, currentVersionName)
+            val updatesSubtitle = when {
+                updateState is UpdateState.UpdateAvailable ->
+                    AppStrings.catUpdatesAvailableBadge(lang, updateState.release.versionName)
+                isDebugBuild ->
+                    AppStrings.catUpdatesDescDebug(lang, currentVersionName)
+                else ->
+                    AppStrings.catUpdatesDesc(lang, currentVersionName)
             }
             SettingsMenuCard(
                 title = AppStrings.catUpdates(lang),
@@ -2234,6 +2259,7 @@ private fun checkIsDefaultLauncher(context: Context): Boolean {
 private fun UpdatesSettingsView(
     lang: AppLanguage,
     currentVersionName: String,
+    isDebugBuild: Boolean,
     updateState: UpdateState,
     onCheckForUpdates: () -> Unit,
     onDownloadUpdate: (ReleaseInfo) -> Unit,
@@ -2336,16 +2362,40 @@ private fun UpdatesSettingsView(
                         letterSpacing = 1.sp
                     )
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "v$currentVersionName",
-                        color = OpelTextPrimary,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "v$currentVersionName",
+                            color = OpelTextPrimary,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        if (isDebugBuild) {
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(Color(0x28FF9800))
+                                    .border(1.dp, Color(0xFFFF9800), RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                            ) {
+                                Text(
+                                    text = AppStrings.debugBuildLabel(lang),
+                                    color = Color(0xFFFFB74D),
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 0.8.sp
+                                )
+                            }
+                        }
+                    }
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "github.com/${AppUpdateManager.GITHUB_OWNER}/${AppUpdateManager.GITHUB_REPO}",
-                        color = OpelTextMuted,
+                        text = if (isDebugBuild) {
+                            AppStrings.updateDebugChannelHint(lang)
+                        } else {
+                            "github.com/${AppUpdateManager.GITHUB_OWNER}/${AppUpdateManager.GITHUB_REPO}"
+                        },
+                        color = if (isDebugBuild) Color(0xFFFFB74D) else OpelTextMuted,
                         fontSize = 11.sp
                     )
                 }

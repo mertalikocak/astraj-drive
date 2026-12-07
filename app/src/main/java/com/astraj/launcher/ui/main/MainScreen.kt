@@ -171,6 +171,7 @@ fun MainScreen(
                 currentSettings = launcherSettings,
                 isNotificationAccessGranted = isNotificationAccessGranted,
                 currentVersionName = viewModel.currentVersionName,
+                isDebugBuild = viewModel.isDebugBuild,
                 updateState = updateState,
                 onCheckForUpdates = { viewModel.checkForUpdates() },
                 onDownloadUpdate = { release -> viewModel.downloadUpdate(context, release) },

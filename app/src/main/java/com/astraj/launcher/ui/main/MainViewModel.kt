@@ -78,6 +78,7 @@ class MainViewModel(
     val userMessage: SharedFlow<String> = _userMessage.asSharedFlow()
 
     val currentVersionName: String = BuildConfig.VERSION_NAME
+    val isDebugBuild: Boolean = BuildConfig.DEBUG
 
     private val _updateState = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val updateState: StateFlow<UpdateState> = _updateState.asStateFlow()
@@ -346,7 +347,7 @@ class MainViewModel(
             _updateState.value = UpdateState.Checking
             _updateState.value = AppUpdateManager.checkLatestRelease(
                 currentVersion = currentVersionName,
-                preferDebug = BuildConfig.DEBUG
+                preferDebug = isDebugBuild
             )
         }
     }

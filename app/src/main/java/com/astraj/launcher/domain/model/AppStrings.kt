@@ -136,10 +136,19 @@ object AppStrings {
     fun defaultsReset(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Ayarlar varsayılana sıfırlandı" else "Settings reset to defaults"
 
     // App Updates
+    fun debugBadge(lang: AppLanguage): String = "DEBUG"
+    fun debugBuildLabel(lang: AppLanguage): String =
+        if (lang == AppLanguage.TURKISH) "DEBUG SÜRÜMÜ" else "DEBUG BUILD"
     fun catUpdates(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Uygulama Güncelleme" else "App Updates"
     fun catUpdatesDesc(lang: AppLanguage, currentVersion: String): String =
         if (lang == AppLanguage.TURKISH) "Mevcut sürüm: v$currentVersion • GitHub üzerinden güncelleme kontrolü"
         else "Current version: v$currentVersion • Check for updates via GitHub"
+    fun catUpdatesDescDebug(lang: AppLanguage, currentVersion: String): String =
+        if (lang == AppLanguage.TURKISH) "DEBUG v$currentVersion • GitHub üzerinden Debug APK güncelleme kontrolü"
+        else "DEBUG v$currentVersion • Check for Debug APK updates via GitHub"
+    fun updateDebugChannelHint(lang: AppLanguage): String =
+        if (lang == AppLanguage.TURKISH) "Debug kanalı aktif: yalnızca '-debug.apk' güncellemeleri indirilir."
+        else "Debug channel active: updates pull '-debug.apk' builds."
     fun catUpdatesAvailableBadge(lang: AppLanguage, newVersion: String): String =
         if (lang == AppLanguage.TURKISH) "Yeni sürüm mevcut: v$newVersion"
         else "New version available: v$newVersion"

@@ -1,5 +1,18 @@
 # Changelog
 
+### [2026-12-07] - Debug Build Indicator & Persistent CI Debug Signing
+
+**Summary:** Added visible `DEBUG` badges and channel hints in Settings (`ThemeSettingsSheet`) and configured CI debug builds to use the persistent release keystore when available so debug builds can self-update cleanly across releases.
+**Modified files:**
+- `app/build.gradle.kts`
+- `app/src/main/java/com/astraj/launcher/domain/model/AppStrings.kt`
+- `app/src/main/java/com/astraj/launcher/ui/main/MainViewModel.kt`
+- `app/src/main/java/com/astraj/launcher/ui/main/MainScreen.kt`
+- `app/src/main/java/com/astraj/launcher/ui/components/ThemeSettingsSheet.kt`
+**Tests:**
+- `gradlew.bat testDebugUnitTest`: PASSED (`TopwayParserTest`: 3/3, `VersionComparatorTest`: 4/4).
+- `gradlew.bat assembleDebug assembleRelease`: PASSED.
+
 ### [2026-12-07] - Publish Debug APK Alongside Release APK
 
 **Summary:** Updated GitHub Actions release workflow to also build and attach `AstraJDrive-<tag>-debug.apk` alongside the release APK, and updated the in-app updater to select the matching variant (`BuildConfig.DEBUG`) from release assets.
