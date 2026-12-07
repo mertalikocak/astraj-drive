@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -18,12 +20,46 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("release") {
+            val keystoreProps = Properties()
+            val propsFile = rootProject.file("keystore.properties")
+            if (propsFile.exists()) {
+                propsFile.inputStream().use { keystoreProps.load(it) }
+            }
+
+            val keystorePath = System.getenv("KEYSTORE_PATH")
+                ?: keystoreProps.getProperty("storeFile")
+            val keystorePassword = System.getenv("KEYSTORE_PASSWORD")
+                ?: keystoreProps.getProperty("storePassword")
+            val alias = System.getenv("KEY_ALIAS")
+                ?: keystoreProps.getProperty("keyAlias")
+            val aliasPassword = System.getenv("KEY_PASSWORD")
+                ?: keystoreProps.getProperty("keyPassword")
+
+            if (!keystorePath.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+            }
+            storePassword = keystorePassword
+            keyAlias = alias
+            keyPassword = aliasPassword
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            // Test amaçlı release APK'nın doğrudan emülatör/cihaza yüklenebilmesi için debug anahtarı ile imzalanıyor:
-            signingConfig = signingConfigs.getByName("debug")
+            val releaseConfig = signingConfigs.getByName("release")
+            val hasReleaseKeystore = releaseConfig.storeFile?.exists() == true &&
+                !releaseConfig.storePassword.isNullOrBlank() &&
+                !releaseConfig.keyAlias.isNullOrBlank() &&
+                !releaseConfig.keyPassword.isNullOrBlank()
+            signingConfig = if (hasReleaseKeystore) {
+                releaseConfig
+            } else {
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -46,6 +82,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

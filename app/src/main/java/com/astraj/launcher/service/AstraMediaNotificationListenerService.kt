@@ -4,6 +4,9 @@ import android.app.Notification
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
@@ -33,6 +36,21 @@ object MediaHub {
     private val _isPlaying = MutableStateFlow(false)
     val isPlaying: StateFlow<Boolean> = _isPlaying.asStateFlow()
 
+    private val _albumArt = MutableStateFlow<Bitmap?>(null)
+    val albumArt: StateFlow<Bitmap?> = _albumArt.asStateFlow()
+
+    private val _durationMs = MutableStateFlow(0L)
+    val durationMs: StateFlow<Long> = _durationMs.asStateFlow()
+
+    private val _positionMs = MutableStateFlow(0L)
+    val positionMs: StateFlow<Long> = _positionMs.asStateFlow()
+
+    private val _positionUpdateTimeMs = MutableStateFlow(0L)
+    val positionUpdateTimeMs: StateFlow<Long> = _positionUpdateTimeMs.asStateFlow()
+
+    private val _playbackSpeed = MutableStateFlow(1f)
+    val playbackSpeed: StateFlow<Float> = _playbackSpeed.asStateFlow()
+
     private val _isNotificationAccessGranted = MutableStateFlow(false)
     val isNotificationAccessGranted: StateFlow<Boolean> = _isNotificationAccessGranted.asStateFlow()
 
@@ -59,6 +77,20 @@ object MediaHub {
         if (isPlaying != null) {
             _isPlaying.value = isPlaying
         }
+    }
+
+    fun updateArtwork(bitmap: Bitmap?) {
+        _albumArt.value = bitmap
+    }
+
+    fun updateDuration(durationMs: Long) {
+        _durationMs.value = durationMs.coerceAtLeast(0L)
+    }
+
+    fun updatePlaybackPosition(positionMs: Long, updateTimeMs: Long, speed: Float) {
+        _positionMs.value = positionMs.coerceAtLeast(0L)
+        _positionUpdateTimeMs.value = updateTimeMs.coerceAtLeast(0L)
+        _playbackSpeed.value = if (speed > 0f) speed else 1f
     }
 
     fun sendMediaCommand(keyCode: Int): Boolean {
@@ -186,12 +218,26 @@ class AstraMediaNotificationListenerService : NotificationListenerService() {
         if (!title.isNullOrBlank()) {
             MediaHub.updateMedia(title, artist)
         }
+
+        val art = metadata.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+            ?: metadata.getBitmap(MediaMetadata.METADATA_KEY_ART)
+        MediaHub.updateArtwork(art)
+
+        val duration = metadata.getLong(MediaMetadata.METADATA_KEY_DURATION)
+        if (duration >= 0L) {
+            MediaHub.updateDuration(duration)
+        }
     }
 
     private fun handlePlaybackState(state: PlaybackState?) {
         if (state == null) return
         val isPlaying = state.state == PlaybackState.STATE_PLAYING
         MediaHub.updateMedia(null, null, isPlaying)
+        MediaHub.updatePlaybackPosition(
+            positionMs = state.position,
+            updateTimeMs = state.lastPositionUpdateTime,
+            speed = state.playbackSpeed
+        )
     }
 
     private fun extractMediaFromNotification(sbn: StatusBarNotification) {
@@ -220,6 +266,29 @@ class AstraMediaNotificationListenerService : NotificationListenerService() {
                         else -> ""
                     }
                     MediaHub.updateMedia(title, artist)
+                }
+
+                if (MediaHub.albumArt.value == null) {
+                    val largeIcon = notification.getLargeIcon()
+                    if (largeIcon != null) {
+                        val drawable = largeIcon.loadDrawable(this)
+                        val bitmap = when (drawable) {
+                            is BitmapDrawable -> drawable.bitmap
+                            null -> null
+                            else -> {
+                                val w = drawable.intrinsicWidth.coerceIn(64, 256)
+                                val h = drawable.intrinsicHeight.coerceIn(64, 256)
+                                val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                                val canvas = Canvas(bmp)
+                                drawable.setBounds(0, 0, w, h)
+                                drawable.draw(canvas)
+                                bmp
+                            }
+                        }
+                        if (bitmap != null) {
+                            MediaHub.updateArtwork(bitmap)
+                        }
+                    }
                 }
             }
         } catch (e: Exception) {

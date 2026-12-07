@@ -11,4 +11,7 @@ local.properties
 app/build/
 build/
 .kotlin/
+keystore.properties
+*.jks
+*.keystore
 

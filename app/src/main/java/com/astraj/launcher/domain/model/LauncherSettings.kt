@@ -62,6 +62,38 @@ enum class CenterWaitWidget(
     }
 }
 
+enum class MusicAnimIntensity(
+    val id: String,
+    val scaleFactor: Float,
+    val labelTr: String,
+    val labelEn: String
+) {
+    LOW("dusuk", 0.6f, "Düşük", "Low"),
+    MEDIUM("orta", 1.0f, "Orta", "Medium"),
+    HIGH("yuksek", 1.5f, "Yüksek", "High");
+
+    fun getLabel(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) labelTr else labelEn
+
+    companion object {
+        fun fromId(id: String?): MusicAnimIntensity = entries.firstOrNull { it.id == id } ?: HIGH
+    }
+}
+
+enum class LauncherTheme(
+    val id: String,
+    val labelTr: String,
+    val labelEn: String
+) {
+    CLASSIC("classic", "Klasik", "Classic"),
+    SPORT("sport", "Sport", "Sport");
+
+    fun getLabel(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) labelTr else labelEn
+
+    companion object {
+        fun fromId(id: String?): LauncherTheme = entries.firstOrNull { it.id == id } ?: SPORT
+    }
+}
+
 data class LauncherSettings(
     val appLanguage: AppLanguage = AppLanguage.TURKISH,
     val fontFamily: LauncherFontFamily = LauncherFontFamily.MODERN_SANS,
@@ -87,5 +119,14 @@ data class LauncherSettings(
     // GPS Bekleme Ekranı Seçeneği
     val centerWaitWidget: CenterWaitWidget = CenterWaitWidget.LOGO,
     // Müzik Animasyonu
-    val centerMusicAnim: Boolean = false
+    val centerMusicAnim: Boolean = false,
+    val centerMusicAnimIntensity: MusicAnimIntensity = MusicAnimIntensity.HIGH,
+    // Aktif Ana Ekran Teması
+    val launcherTheme: LauncherTheme = LauncherTheme.SPORT,
+    // Sport Teması Boyut Ayarları
+    val sportCarScalePercent: Int = 84,
+    val sportClockSizeSp: Float = 66f,
+    val sportMusicCardWidthDp: Float = 276f,
+    val sportDockHeightDp: Float = 135f,
+    val sportDockIconSizeDp: Float = 34f
 )

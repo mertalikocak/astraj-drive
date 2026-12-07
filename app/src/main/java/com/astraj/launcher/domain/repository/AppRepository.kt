@@ -38,6 +38,11 @@ interface AppRepository {
     val mediaTrackTitle: StateFlow<String>
     val mediaArtist: StateFlow<String>
     val isMediaPlaying: StateFlow<Boolean>
+    val mediaAlbumArt: StateFlow<Bitmap?>
+    val mediaDurationMs: StateFlow<Long>
+    val mediaPositionMs: StateFlow<Long>
+    val mediaPositionUpdateTimeMs: StateFlow<Long>
+    val mediaPlaybackSpeed: StateFlow<Float>
     val isNotificationAccessGranted: StateFlow<Boolean>
     fun cleanup()
 }

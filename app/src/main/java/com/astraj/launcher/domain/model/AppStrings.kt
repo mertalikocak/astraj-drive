@@ -35,10 +35,12 @@ object AppStrings {
     fun back(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "GERİ" else "BACK"
     fun settings(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "AYARLAR" else "SETTINGS"
     fun language(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "DİL" else "LANGUAGE"
+    fun settingTheme(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "TEMA SEÇİMİ" else "THEME"
 
     // Settings Categories & Cards
     fun catSizeAndFrame(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Boyut ve Çerçeve Ayarları" else "Size & Layout Settings"
     fun catSizeAndFrameDesc(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Logo, menü boyutları, çerçeve boşlukları ve zaman ayarlı kırmızı ambiyans" else "Logo, menu sizing, frame padding and scheduled red ambient"
+    fun catSizeAndFrameDescSport(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Araç görseli, saat, müzik kartı, alt menü boyutları ve çerçeve boşlukları" else "Car visual, clock, music card, bottom dock sizing and edge offsets"
 
     fun catPermissions(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "İzinler" else "Permissions"
     fun catPermissionsDesc(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Varsayılan tema, Konum/GPS hız, Bluetooth medya ve öne gelme izinleri" else "Default theme, Location/GPS speed, Bluetooth media and overlay permissions"
@@ -96,6 +98,13 @@ object AppStrings {
     fun settingLeftOffset(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Sol Boşluk" else "Left Offset"
     fun settingRightOffset(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Sağ Boşluk" else "Right Offset"
 
+    // Sport Theme Sizing
+    fun sportCarSize(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Araç Görseli Boyutu" else "Car Visual Size"
+    fun sportClockSize(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Saat ve Sport Yazı Boyutu" else "Clock & Sport Label Size"
+    fun sportMusicCardWidth(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Müzik Kartı Genişliği" else "Music Card Width"
+    fun sportDockHeight(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Alt Menü Yüksekliği" else "Bottom Dock Height"
+    fun sportDockIconSize(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Alt Menü İkon Boyutu" else "Bottom Dock Icon Size"
+
     // Center Display Selector
     fun centerSelectorTitle(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "ORTA GÖSTERGE SEÇİMİ" else "CENTER DISPLAY SELECTION"
     fun settingCenterMode(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Merkez Gösterge Modu" else "Center Display Mode"
@@ -108,6 +117,7 @@ object AppStrings {
     fun musicAnimTitle(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "MÜZİK ANİMASYONU" else "MUSIC ANIMATION"
     fun musicAnim(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Müzik Animasyonu" else "Music Animation"
     fun musicAnimDesc(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Müzik çalarken merkez bileşenin etrafında radyal halka animasyonu gösterir." else "Displays a radial ring animation around the center widget when music plays."
+    fun musicAnimIntensity(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Hareket şiddeti" else "Movement intensity"
     fun gpsInfoTitle(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "GPS BİLGİSİ" else "GPS INFORMATION"
 
     // App Drawer
@@ -124,5 +134,70 @@ object AppStrings {
 
     // Toasts
     fun defaultsReset(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Ayarlar varsayılana sıfırlandı" else "Settings reset to defaults"
+
+    // App Updates
+    fun catUpdates(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Uygulama Güncelleme" else "App Updates"
+    fun catUpdatesDesc(lang: AppLanguage, currentVersion: String): String =
+        if (lang == AppLanguage.TURKISH) "Mevcut sürüm: v$currentVersion • GitHub üzerinden güncelleme kontrolü"
+        else "Current version: v$currentVersion • Check for updates via GitHub"
+    fun catUpdatesAvailableBadge(lang: AppLanguage, newVersion: String): String =
+        if (lang == AppLanguage.TURKISH) "Yeni sürüm mevcut: v$newVersion"
+        else "New version available: v$newVersion"
+    fun updateCurrentVersion(lang: AppLanguage): String =
+        if (lang == AppLanguage.TURKISH) "MEVCUT SÜRÜM" else "CURRENT VERSION"
+    fun updateLatestVersion(lang: AppLanguage): String =
+        if (lang == AppLanguage.TURKISH) "YENİ SÜRÜM" else "NEW VERSION"
+    fun updateReleaseNotes(lang: AppLanguage): String =
+        if (lang == AppLanguage.TURKISH) "SÜRÜM NOTLARI" else "RELEASE NOTES"
+    fun updateNoReleaseNotes(lang: AppLanguage): String =
+        if (lang == AppLanguage.TURKISH) "Bu sürüm için not eklenmemiş." else "No release notes provided for this version."
+    fun btnCheckUpdates(lang: AppLanguage): String =
+        if (lang == AppLanguage.TURKISH) "KONTROL ET" else "CHECK UPDATES"
+    fun btnDownloadAndInstall(lang: AppLanguage): String =
+        if (lang == AppLanguage.TURKISH) "İNDİR VE YÜKLE" else "DOWNLOAD & INSTALL"
+    fun btnInstallNow(lang: AppLanguage): String =
+        if (lang == AppLanguage.TURKISH) "YÜKLE" else "INSTALL"
+    fun btnCancelDownload(lang: AppLanguage): String =
+        if (lang == AppLanguage.TURKISH) "İPTAL" else "CANCEL"
+    fun btnRetry(lang: AppLanguage): String =
+        if (lang == AppLanguage.TURKISH) "TEKRAR DENE" else "RETRY"
+    fun updateIdleHint(lang: AppLanguage): String =
+        if (lang == AppLanguage.TURKISH) "GitHub Releases üzerinden en güncel APK sürümünü kontrol etmek için 'Kontrol Et' butonuna dokunun."
+        else "Tap 'Check Updates' to check GitHub Releases for the latest APK."
+    fun updateChecking(lang: AppLanguage): String =
+        if (lang == AppLanguage.TURKISH) "GitHub üzerinden yeni sürüm kontrol ediliyor..." else "Checking GitHub for new releases..."
+    fun updateUpToDate(lang: AppLanguage, version: String): String =
+        if (lang == AppLanguage.TURKISH) "Uygulama güncel (v$version). Daha yeni bir sürüm yayınlanmamış."
+        else "App is up to date (v$version). No newer release found."
+    fun updateAvailableTitle(lang: AppLanguage): String =
+        if (lang == AppLanguage.TURKISH) "YENİ GÜNCELLEME HAZIR" else "NEW UPDATE AVAILABLE"
+    fun updateDownloading(lang: AppLanguage): String =
+        if (lang == AppLanguage.TURKISH) "APK İNDİRİLİYOR..." else "DOWNLOADING APK..."
+    fun updateReadyToInstallTitle(lang: AppLanguage): String =
+        if (lang == AppLanguage.TURKISH) "KURULUMA HAZIR" else "READY TO INSTALL"
+    fun updateReadyToInstallDesc(lang: AppLanguage): String =
+        if (lang == AppLanguage.TURKISH) "APK indirildi. Kurulumu başlatmak için 'Yükle' butonuna dokunun."
+        else "APK downloaded. Tap 'Install' to launch the Android installer."
+    fun updateUnknownSourcesHint(lang: AppLanguage): String =
+        if (lang == AppLanguage.TURKISH) "Bilinmeyen kaynaklardan uygulama yükleme iznini açıp tekrar 'Yükle' butonuna dokunun."
+        else "Please allow 'Install unknown apps' permission, then tap 'Install' again."
+    fun updateErrorTitle(lang: AppLanguage): String =
+        if (lang == AppLanguage.TURKISH) "GÜNCELLEME HATASI" else "UPDATE ERROR"
+    fun updateErrorMessage(lang: AppLanguage, error: com.astraj.launcher.update.UpdateError): String = when (error) {
+        com.astraj.launcher.update.UpdateError.NO_INTERNET ->
+            if (lang == AppLanguage.TURKISH) "İnternet bağlantısı yok veya GitHub sunucusuna ulaşılamadı." else "No internet connection or unable to reach GitHub."
+        com.astraj.launcher.update.UpdateError.NO_RELEASE_YET ->
+            if (lang == AppLanguage.TURKISH) "GitHub deposunda henüz yayınlanmış bir sürüm (Release) bulunamadı." else "No published release found on GitHub yet."
+        com.astraj.launcher.update.UpdateError.NO_APK_ASSET ->
+            if (lang == AppLanguage.TURKISH) "Son sürümde indirilebilir bir APK dosyası bulunamadı." else "No downloadable APK asset found in the latest release."
+        com.astraj.launcher.update.UpdateError.RATE_LIMITED ->
+            if (lang == AppLanguage.TURKISH) "GitHub API istek limiti aşıldı. Lütfen biraz sonra tekrar deneyin." else "GitHub API rate limit exceeded. Please try again later."
+        com.astraj.launcher.update.UpdateError.DOWNLOAD_FAILED ->
+            if (lang == AppLanguage.TURKISH) "APK dosyası indirilemedi. Bağlantınızı kontrol edip tekrar deneyin." else "Failed to download APK. Check connection and retry."
+        com.astraj.launcher.update.UpdateError.INSTALL_FAILED ->
+            if (lang == AppLanguage.TURKISH) "Kurulum başlatılamadı." else "Could not launch the APK installer."
+        com.astraj.launcher.update.UpdateError.UNKNOWN ->
+            if (lang == AppLanguage.TURKISH) "Güncelleme kontrolü sırasında beklenmeyen bir hata oluştu." else "An unexpected error occurred while checking for updates."
+    }
 }
 

@@ -1,0 +1,27 @@
+# Changelog
+
+### [2026-12-07] - GitHub Releases CI & In-App APK Updater
+
+**Summary:** Added automated GitHub Releases APK publishing via GitHub Actions and an in-app update checker/downloader/installer in the Settings screen.
+**Modified files:**
+- `.gitignore`
+- `app/build.gradle.kts`
+- `.github/workflows/release.yml` (new)
+- `app/src/main/AndroidManifest.xml`
+- `app/src/main/res/xml/file_paths.xml` (new)
+- `app/src/main/java/com/astraj/launcher/update/VersionComparator.kt` (new)
+- `app/src/main/java/com/astraj/launcher/update/AppUpdateManager.kt` (new)
+- `app/src/main/java/com/astraj/launcher/domain/model/AppStrings.kt`
+- `app/src/main/java/com/astraj/launcher/ui/main/MainViewModel.kt`
+- `app/src/main/java/com/astraj/launcher/ui/main/MainScreen.kt`
+- `app/src/main/java/com/astraj/launcher/ui/components/ThemeSettingsSheet.kt`
+- `app/src/test/java/com/astraj/launcher/update/VersionComparatorTest.kt` (new)
+**Technical details:**
+- Enabled `buildConfig = true` in `app/build.gradle.kts` and added `signingConfigs.release` reading env vars or `keystore.properties`, falling back to `debug` signing when unconfigured.
+- Implemented `AppUpdateManager` using `HttpURLConnection` against `https://api.github.com/repos/mertalikocak/astraj-drive/releases/latest`, redirect-aware APK streaming to `cacheDir/updates/`, and `FileProvider` (`${applicationId}.fileprovider`) + unknown-sources permission check before launching `ACTION_VIEW` installer intent.
+- Added `UPDATES` category card and `UpdatesSettingsView` in `ThemeSettingsSheet.kt` with bilingual (TR/EN) UI.
+**Database changes:** None.
+**Tests:**
+- `gradlew.bat testDebugUnitTest`: PASSED (`TopwayParserTest`: 3/3 passed, `VersionComparatorTest`: 3/3 passed).
+- `gradlew.bat assembleDebug assembleRelease`: PASSED (R8 minify + resource shrinking + lintVitalRelease).
+**Known issues:** Requires `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD` secrets on GitHub for consistent release signing across versions.

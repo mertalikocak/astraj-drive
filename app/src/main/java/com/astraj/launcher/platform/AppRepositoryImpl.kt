@@ -10,6 +10,7 @@ import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
+import android.graphics.Bitmap
 import android.media.AudioManager
 import android.net.ConnectivityManager
 import android.net.Network
@@ -58,6 +59,11 @@ class AppRepositoryImpl(
     override val mediaTrackTitle: StateFlow<String> = com.astraj.launcher.service.MediaHub.mediaTitle
     override val mediaArtist: StateFlow<String> = com.astraj.launcher.service.MediaHub.mediaArtist
     override val isMediaPlaying: StateFlow<Boolean> = com.astraj.launcher.service.MediaHub.isPlaying
+    override val mediaAlbumArt: StateFlow<Bitmap?> = com.astraj.launcher.service.MediaHub.albumArt
+    override val mediaDurationMs: StateFlow<Long> = com.astraj.launcher.service.MediaHub.durationMs
+    override val mediaPositionMs: StateFlow<Long> = com.astraj.launcher.service.MediaHub.positionMs
+    override val mediaPositionUpdateTimeMs: StateFlow<Long> = com.astraj.launcher.service.MediaHub.positionUpdateTimeMs
+    override val mediaPlaybackSpeed: StateFlow<Float> = com.astraj.launcher.service.MediaHub.playbackSpeed
     override val isNotificationAccessGranted: StateFlow<Boolean> = com.astraj.launcher.service.MediaHub.isNotificationAccessGranted
 
     init {
@@ -362,6 +368,15 @@ class AppRepositoryImpl(
         val waitWidgetStr = prefs.getString("center_wait_widget", com.astraj.launcher.domain.model.CenterWaitWidget.LOGO.id)
         val centerWaitWidget = com.astraj.launcher.domain.model.CenterWaitWidget.fromId(waitWidgetStr)
         val musicAnim = prefs.getBoolean("center_music_anim", false)
+        val musicAnimIntensityStr = prefs.getString("center_music_anim_intensity", com.astraj.launcher.domain.model.MusicAnimIntensity.HIGH.id)
+        val musicAnimIntensity = com.astraj.launcher.domain.model.MusicAnimIntensity.fromId(musicAnimIntensityStr)
+        val launcherThemeStr = prefs.getString("launcher_theme", com.astraj.launcher.domain.model.LauncherTheme.SPORT.id)
+        val launcherTheme = com.astraj.launcher.domain.model.LauncherTheme.fromId(launcherThemeStr)
+        val sportCarScale = prefs.getInt("sport_car_scale_percent", 84)
+        val sportClockSize = prefs.getFloat("sport_clock_size_sp", 66f)
+        val sportMusicCardWidth = prefs.getFloat("sport_music_card_width_dp", 276f)
+        val sportDockHeight = prefs.getFloat("sport_dock_height_dp", 135f)
+        val sportDockIconSize = prefs.getFloat("sport_dock_icon_size_dp", 34f)
         return com.astraj.launcher.domain.model.LauncherSettings(
             appLanguage = appLanguage,
             fontFamily = fontFamily,
@@ -383,7 +398,14 @@ class AppRepositoryImpl(
             redAmbientNightIntensity = nightIntensity,
             centerDisplayMode = centerDisplayMode,
             centerWaitWidget = centerWaitWidget,
-            centerMusicAnim = musicAnim
+            centerMusicAnim = musicAnim,
+            centerMusicAnimIntensity = musicAnimIntensity,
+            launcherTheme = launcherTheme,
+            sportCarScalePercent = sportCarScale,
+            sportClockSizeSp = sportClockSize,
+            sportMusicCardWidthDp = sportMusicCardWidth,
+            sportDockHeightDp = sportDockHeight,
+            sportDockIconSizeDp = sportDockIconSize
         )
     }
 
@@ -410,6 +432,13 @@ class AppRepositoryImpl(
             .putString("setting_center_display_mode", settings.centerDisplayMode.name)
             .putString("center_wait_widget", settings.centerWaitWidget.id)
             .putBoolean("center_music_anim", settings.centerMusicAnim)
+            .putString("center_music_anim_intensity", settings.centerMusicAnimIntensity.id)
+            .putString("launcher_theme", settings.launcherTheme.id)
+            .putInt("sport_car_scale_percent", settings.sportCarScalePercent)
+            .putFloat("sport_clock_size_sp", settings.sportClockSizeSp)
+            .putFloat("sport_music_card_width_dp", settings.sportMusicCardWidthDp)
+            .putFloat("sport_dock_height_dp", settings.sportDockHeightDp)
+            .putFloat("sport_dock_icon_size_dp", settings.sportDockIconSizeDp)
             .apply()
     }
 

@@ -1,14 +1,23 @@
 package com.astraj.launcher.ui.main
 
+import android.content.Context
+import android.graphics.Bitmap
 import android.view.KeyEvent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.astraj.launcher.BuildConfig
 import com.astraj.launcher.domain.model.ActionType
 import com.astraj.launcher.domain.model.AppInfo
 import com.astraj.launcher.domain.model.CockpitMenuItem
 import com.astraj.launcher.domain.model.LauncherSettings
 import com.astraj.launcher.domain.repository.AppRepository
+import com.astraj.launcher.update.AppUpdateManager
+import com.astraj.launcher.update.ReleaseInfo
+import com.astraj.launcher.update.UpdateError
+import com.astraj.launcher.update.UpdateState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -58,10 +67,22 @@ class MainViewModel(
     val isPlaying: StateFlow<Boolean> = appRepository.isMediaPlaying
     val currentMediaTitle: StateFlow<String> = appRepository.mediaTrackTitle
     val currentMediaArtist: StateFlow<String> = appRepository.mediaArtist
+    val mediaAlbumArt: StateFlow<Bitmap?> = appRepository.mediaAlbumArt
+    val mediaDurationMs: StateFlow<Long> = appRepository.mediaDurationMs
+    val mediaPositionMs: StateFlow<Long> = appRepository.mediaPositionMs
+    val mediaPositionUpdateTimeMs: StateFlow<Long> = appRepository.mediaPositionUpdateTimeMs
+    val mediaPlaybackSpeed: StateFlow<Float> = appRepository.mediaPlaybackSpeed
     val isNotificationAccessGranted: StateFlow<Boolean> = appRepository.isNotificationAccessGranted
 
     private val _userMessage = MutableSharedFlow<String>()
     val userMessage: SharedFlow<String> = _userMessage.asSharedFlow()
+
+    val currentVersionName: String = BuildConfig.VERSION_NAME
+
+    private val _updateState = MutableStateFlow<UpdateState>(UpdateState.Idle)
+    val updateState: StateFlow<UpdateState> = _updateState.asStateFlow()
+
+    private var updateJob: Job? = null
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
@@ -314,6 +335,69 @@ class MainViewModel(
 
     fun mediaNext() {
         com.astraj.launcher.service.TwMediaKeys.next()
+    }
+
+    fun checkForUpdates() {
+        if (_updateState.value is UpdateState.Checking || _updateState.value is UpdateState.Downloading) {
+            return
+        }
+        updateJob?.cancel()
+        updateJob = viewModelScope.launch {
+            _updateState.value = UpdateState.Checking
+            _updateState.value = AppUpdateManager.checkLatestRelease(currentVersionName)
+        }
+    }
+
+    fun downloadUpdate(context: Context, release: ReleaseInfo) {
+        if (_updateState.value is UpdateState.Downloading) return
+        val appContext = context.applicationContext
+        updateJob?.cancel()
+        updateJob = viewModelScope.launch {
+            _updateState.value = UpdateState.Downloading(
+                release = release,
+                progressPercent = 0,
+                downloadedBytes = 0L,
+                totalBytes = release.apkSizeBytes
+            )
+            try {
+                val apkFile = AppUpdateManager.downloadApk(
+                    context = appContext,
+                    release = release,
+                    onProgress = { percent, downloaded, total ->
+                        _updateState.value = UpdateState.Downloading(
+                            release = release,
+                            progressPercent = percent,
+                            downloadedBytes = downloaded,
+                            totalBytes = total
+                        )
+                    }
+                )
+                _updateState.value = UpdateState.ReadyToInstall(release = release, apkFile = apkFile)
+                AppUpdateManager.launchApkInstaller(appContext, apkFile)
+            } catch (_: CancellationException) {
+                _updateState.value = UpdateState.UpdateAvailable(
+                    currentVersion = currentVersionName,
+                    release = release
+                )
+            } catch (e: Exception) {
+                _updateState.value = UpdateState.Error(UpdateError.DOWNLOAD_FAILED, e.message)
+            }
+        }
+    }
+
+    fun cancelUpdateDownload() {
+        updateJob?.cancel()
+        updateJob = null
+    }
+
+    fun installDownloadedUpdate(context: Context): Boolean {
+        val state = _updateState.value as? UpdateState.ReadyToInstall ?: return false
+        return try {
+            AppUpdateManager.launchApkInstaller(context.applicationContext, state.apkFile)
+        } catch (e: Exception) {
+            _updateState.value = UpdateState.Error(UpdateError.INSTALL_FAILED, e.message)
+            false
+        }
     }
 
     override fun onCleared() {

@@ -42,11 +42,14 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -78,6 +81,7 @@ import com.astraj.launcher.domain.model.CenterDisplayMode
 import com.astraj.launcher.domain.model.CenterWaitWidget
 import com.astraj.launcher.domain.model.LauncherFontFamily
 import com.astraj.launcher.domain.model.LauncherSettings
+import com.astraj.launcher.domain.model.LauncherTheme
 import com.astraj.launcher.ui.theme.OpelCockpitCard
 import com.astraj.launcher.ui.theme.OpelCockpitSurface
 import com.astraj.launcher.ui.theme.OpelMetallicBorder
@@ -85,12 +89,17 @@ import com.astraj.launcher.ui.theme.OpelPrimaryRed
 import com.astraj.launcher.ui.theme.OpelPureBlack
 import com.astraj.launcher.ui.theme.OpelTextMuted
 import com.astraj.launcher.ui.theme.OpelTextPrimary
+import com.astraj.launcher.update.AppUpdateManager
+import com.astraj.launcher.update.ReleaseInfo
+import com.astraj.launcher.update.UpdateState
 import java.util.Calendar
+import java.util.Locale
 import kotlin.math.roundToInt
 
 private enum class SettingsCategory {
     SIZE_AND_FRAME,
-    PERMISSIONS
+    PERMISSIONS,
+    UPDATES
 }
 
 /**
@@ -106,6 +115,12 @@ private enum class SettingsCategory {
 fun ThemeSettingsSheet(
     currentSettings: LauncherSettings,
     isNotificationAccessGranted: Boolean,
+    currentVersionName: String,
+    updateState: UpdateState,
+    onCheckForUpdates: () -> Unit,
+    onDownloadUpdate: (ReleaseInfo) -> Unit,
+    onCancelUpdateDownload: () -> Unit,
+    onInstallUpdate: () -> Boolean,
     onSaveSettings: (LauncherSettings) -> Unit,
     onOpenSystemSettings: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
@@ -180,16 +195,25 @@ fun ThemeSettingsSheet(
             ) { category ->
                 when (category) {
                     null -> {
-                        // ROOT LEVEL: 4 Main Options
+                        // ROOT LEVEL: Theme Selector + Main Options
                         RootSettingsView(
                             lang = lang,
+                            currentTheme = draftSettings.launcherTheme,
+                            currentVersionName = currentVersionName,
+                            updateState = updateState,
                             onLanguageChange = { newLang ->
                                 updateSettings(draftSettings.copy(appLanguage = newLang))
+                            },
+                            onThemeChange = { newTheme ->
+                                updateSettings(draftSettings.copy(launcherTheme = newTheme))
                             },
                             onSelectCategory = { selectedCategory = it },
                             onOpenSystemSettings = onOpenSystemSettings,
                             onResetDefaults = {
-                                val defaults = LauncherSettings(appLanguage = lang)
+                                val defaults = LauncherSettings(
+                                    appLanguage = lang,
+                                    launcherTheme = draftSettings.launcherTheme
+                                )
                                 draftSettings = defaults
                                 onSaveSettings(defaults)
                                 Toast.makeText(context, AppStrings.defaultsReset(lang), Toast.LENGTH_SHORT).show()
@@ -230,6 +254,21 @@ fun ThemeSettingsSheet(
                             onDismiss = onDismiss
                         )
                     }
+
+                    SettingsCategory.UPDATES -> {
+                        // SUB-PAGE: Uygulama Güncelleme
+                        UpdatesSettingsView(
+                            lang = lang,
+                            currentVersionName = currentVersionName,
+                            updateState = updateState,
+                            onCheckForUpdates = onCheckForUpdates,
+                            onDownloadUpdate = onDownloadUpdate,
+                            onCancelUpdateDownload = onCancelUpdateDownload,
+                            onInstallUpdate = onInstallUpdate,
+                            onBack = { selectedCategory = null },
+                            onDismiss = onDismiss
+                        )
+                    }
                 }
             }
         }
@@ -242,7 +281,11 @@ fun ThemeSettingsSheet(
 @Composable
 private fun RootSettingsView(
     lang: AppLanguage,
+    currentTheme: LauncherTheme,
+    currentVersionName: String,
+    updateState: UpdateState,
     onLanguageChange: (AppLanguage) -> Unit,
+    onThemeChange: (LauncherTheme) -> Unit,
     onSelectCategory: (SettingsCategory) -> Unit,
     onOpenSystemSettings: () -> Unit,
     onResetDefaults: () -> Unit,
@@ -355,7 +398,68 @@ private fun RootSettingsView(
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Theme Selector Strip (Klasik / Sport)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(OpelCockpitSurface)
+                .border(1.2.dp, OpelMetallicBorder, RoundedCornerShape(12.dp))
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .width(4.dp)
+                        .height(18.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(OpelPrimaryRed)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = AppStrings.settingTheme(lang),
+                    color = OpelTextPrimary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.6.sp
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(OpelCockpitCard)
+                    .border(1.dp, OpelMetallicBorder, RoundedCornerShape(8.dp))
+                    .padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                LauncherTheme.entries.forEach { theme ->
+                    val isSelected = (currentTheme == theme)
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (isSelected) OpelPrimaryRed else Color.Transparent)
+                            .clickable { onThemeChange(theme) }
+                            .padding(horizontal = 20.dp, vertical = 7.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = theme.getLabel(lang),
+                            color = if (isSelected) Color.White else OpelTextMuted,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
 
         // 4 Options Grid (2 rows x 2 columns)
         Column(
@@ -363,7 +467,7 @@ private fun RootSettingsView(
                 .fillMaxWidth()
                 .weight(1f)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Row 1
             Row(
@@ -372,7 +476,7 @@ private fun RootSettingsView(
             ) {
                 SettingsMenuCard(
                     title = AppStrings.catSizeAndFrame(lang),
-                    subtitle = AppStrings.catSizeAndFrameDesc(lang),
+                    subtitle = if (currentTheme == LauncherTheme.SPORT) AppStrings.catSizeAndFrameDescSport(lang) else AppStrings.catSizeAndFrameDesc(lang),
                     icon = Icons.Filled.Tune,
                     accentColor = OpelPrimaryRed,
                     onClick = { onSelectCategory(SettingsCategory.SIZE_AND_FRAME) },
@@ -412,6 +516,21 @@ private fun RootSettingsView(
                     modifier = Modifier.weight(1f)
                 )
             }
+
+            // Row 3: App Updates
+            val updatesSubtitle = if (updateState is UpdateState.UpdateAvailable) {
+                AppStrings.catUpdatesAvailableBadge(lang, updateState.release.versionName)
+            } else {
+                AppStrings.catUpdatesDesc(lang, currentVersionName)
+            }
+            SettingsMenuCard(
+                title = AppStrings.catUpdates(lang),
+                subtitle = updatesSubtitle,
+                icon = Icons.Filled.SystemUpdate,
+                accentColor = if (updateState is UpdateState.UpdateAvailable) Color(0xFF4CAF50) else Color(0xFFAB47BC),
+                onClick = { onSelectCategory(SettingsCategory.UPDATES) },
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }
@@ -532,7 +651,7 @@ private fun SizeAndFrameSettingsView(
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = AppStrings.catSizeAndFrame(lang).uppercase(),
+                    text = "${AppStrings.catSizeAndFrame(lang).uppercase()} • ${settings.launcherTheme.getLabel(lang).uppercase()}",
                     color = OpelTextPrimary,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
@@ -723,7 +842,233 @@ private fun SizeAndFrameSettingsView(
                 }
             }
 
-            // 2. KIRMIZI AMBİYANS PARLAMA SEVİYESİ & ZAMAN AYARI (GÜNDÜZ / GECE)
+            if (settings.launcherTheme == LauncherTheme.SPORT) {
+                // SPORT TEMASINA ÖZEL BOYUT AYARLARI
+                // 2. ARAÇ GÖRSELİ BOYUTU (%60 - %115)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(OpelCockpitSurface)
+                        .border(1.2.dp, OpelPrimaryRed.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+                        .padding(14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                text = AppStrings.sportCarSize(lang).uppercase(),
+                                color = OpelPrimaryRed,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.sp
+                            )
+                            Text(
+                                text = if (lang == AppLanguage.TURKISH) "Ana ekrandaki Opel Astra J görselinin ölçeği" else "Scale of the Opel Astra J hero image on home screen",
+                                color = OpelTextMuted,
+                                fontSize = 11.sp
+                            )
+                        }
+                        Text(
+                            text = "${settings.sportCarScalePercent} %",
+                            color = OpelTextPrimary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Slider(
+                        value = settings.sportCarScalePercent.toFloat(),
+                        onValueChange = { onUpdateSettings(settings.copy(sportCarScalePercent = it.roundToInt())) },
+                        valueRange = 60f..115f,
+                        steps = 55,
+                        colors = SliderDefaults.colors(
+                            thumbColor = OpelPrimaryRed,
+                            activeTrackColor = OpelPrimaryRed,
+                            inactiveTrackColor = OpelCockpitCard
+                        )
+                    )
+                }
+
+                // 3. SAAT / SPORT YAZI BOYUTU VE MÜZİK KARTI GENİŞLİĞİ
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // Saat ve Sport Yazı Boyutu (44sp - 84sp)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(OpelCockpitSurface)
+                            .border(1.dp, OpelMetallicBorder, RoundedCornerShape(10.dp))
+                            .padding(14.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = AppStrings.sportClockSize(lang).uppercase(),
+                                color = OpelPrimaryRed,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "${settings.sportClockSizeSp.roundToInt()} sp",
+                                color = OpelTextPrimary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Slider(
+                            value = settings.sportClockSizeSp,
+                            onValueChange = { onUpdateSettings(settings.copy(sportClockSizeSp = it)) },
+                            valueRange = 44f..84f,
+                            steps = 40,
+                            colors = SliderDefaults.colors(
+                                thumbColor = OpelPrimaryRed,
+                                activeTrackColor = OpelPrimaryRed,
+                                inactiveTrackColor = OpelCockpitCard
+                            )
+                        )
+                    }
+
+                    // Müzik Kartı Genişliği (220dp - 320dp)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(OpelCockpitSurface)
+                            .border(1.dp, OpelMetallicBorder, RoundedCornerShape(10.dp))
+                            .padding(14.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = AppStrings.sportMusicCardWidth(lang).uppercase(),
+                                color = OpelPrimaryRed,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "${settings.sportMusicCardWidthDp.roundToInt()} dp",
+                                color = OpelTextPrimary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Slider(
+                            value = settings.sportMusicCardWidthDp,
+                            onValueChange = { onUpdateSettings(settings.copy(sportMusicCardWidthDp = it)) },
+                            valueRange = 220f..320f,
+                            steps = 20,
+                            colors = SliderDefaults.colors(
+                                thumbColor = OpelPrimaryRed,
+                                activeTrackColor = OpelPrimaryRed,
+                                inactiveTrackColor = OpelCockpitCard
+                            )
+                        )
+                    }
+                }
+
+                // 4. ALT MENÜ YÜKSEKLİĞİ VE İKON BOYUTU
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // Alt Menü Yüksekliği (90dp - 160dp)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(OpelCockpitSurface)
+                            .border(1.dp, OpelMetallicBorder, RoundedCornerShape(10.dp))
+                            .padding(14.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = AppStrings.sportDockHeight(lang).uppercase(),
+                                color = OpelPrimaryRed,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "${settings.sportDockHeightDp.roundToInt()} dp",
+                                color = OpelTextPrimary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Slider(
+                            value = settings.sportDockHeightDp,
+                            onValueChange = { onUpdateSettings(settings.copy(sportDockHeightDp = it)) },
+                            valueRange = 90f..160f,
+                            steps = 35,
+                            colors = SliderDefaults.colors(
+                                thumbColor = OpelPrimaryRed,
+                                activeTrackColor = OpelPrimaryRed,
+                                inactiveTrackColor = OpelCockpitCard
+                            )
+                        )
+                    }
+
+                    // Alt Menü İkon Boyutu (24dp - 44dp)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(OpelCockpitSurface)
+                            .border(1.dp, OpelMetallicBorder, RoundedCornerShape(10.dp))
+                            .padding(14.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = AppStrings.sportDockIconSize(lang).uppercase(),
+                                color = OpelPrimaryRed,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "${settings.sportDockIconSizeDp.roundToInt()} dp",
+                                color = OpelTextPrimary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Slider(
+                            value = settings.sportDockIconSizeDp,
+                            onValueChange = { onUpdateSettings(settings.copy(sportDockIconSizeDp = it)) },
+                            valueRange = 24f..44f,
+                            steps = 20,
+                            colors = SliderDefaults.colors(
+                                thumbColor = OpelPrimaryRed,
+                                activeTrackColor = OpelPrimaryRed,
+                                inactiveTrackColor = OpelCockpitCard
+                            )
+                        )
+                    }
+                }
+            } else {
+                // KLASİK TEMAYA ÖZEL BOYUT VE GÖRÜNÜM AYARLARI
+                // 2. KIRMIZI AMBİYANS PARLAMA SEVİYESİ & ZAMAN AYARI (GÜNDÜZ / GECE)
             val scheduleEnabled = settings.redAmbientScheduleEnabled
             Column(
                 modifier = Modifier
@@ -1405,6 +1750,7 @@ private fun SizeAndFrameSettingsView(
                     )
                 )
             }
+            }
         }
     }
 }
@@ -1804,6 +2150,66 @@ private fun PermissionsSettingsView(
                     }
                 }
             }
+
+            // 5. FAR & PARLAKLIK DİAGNOSTİK ARACI
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(OpelCockpitSurface)
+                    .border(1.dp, OpelMetallicBorder, RoundedCornerShape(10.dp))
+                    .padding(16.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (lang == AppLanguage.TURKISH) "FAR & PARLAKLIK DİAGNOSTİK" else "HEADLIGHT & BRIGHTNESS DIAGNOSTIC",
+                            color = OpelTextPrimary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = if (lang == AppLanguage.TURKISH)
+                                "Far anahtarı (AUTO/Manuel) ve parlaklık sinyallerini kaydet"
+                            else
+                                "Record headlight switch (AUTO/Manual) and brightness signals",
+                            color = OpelTextMuted,
+                            fontSize = 11.sp
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Button(
+                        onClick = {
+                            val intent = Intent(
+                                context,
+                                com.astraj.launcher.diagnostic.LightDiagnosticActivity::class.java
+                            )
+                            try {
+                                context.startActivity(intent)
+                            } catch (_: Exception) {
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = OpelPrimaryRed,
+                            contentColor = Color.White
+                        ),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text(
+                            text = if (lang == AppLanguage.TURKISH) "TESTİ AÇ" else "OPEN TEST",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -1819,4 +2225,497 @@ private fun checkIsDefaultLauncher(context: Context): Boolean {
     } catch (e: Exception) {
         false
     }
+}
+
+/**
+ * Sub-Page: Uygulama Güncelleme (GitHub Releases)
+ */
+@Composable
+private fun UpdatesSettingsView(
+    lang: AppLanguage,
+    currentVersionName: String,
+    updateState: UpdateState,
+    onCheckForUpdates: () -> Unit,
+    onDownloadUpdate: (ReleaseInfo) -> Unit,
+    onCancelUpdateDownload: () -> Unit,
+    onInstallUpdate: () -> Boolean,
+    onBack: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    var showUnknownSourcesHint by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier.fillMaxSize()
+    ) {
+        // Header
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Button(
+                    onClick = onBack,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = OpelCockpitCard,
+                        contentColor = OpelTextPrimary
+                    ),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, OpelMetallicBorder),
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = AppStrings.back(lang),
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(text = AppStrings.back(lang), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+
+                Spacer(modifier = Modifier.width(14.dp))
+                Box(
+                    modifier = Modifier
+                        .width(4.dp)
+                        .height(20.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(OpelPrimaryRed)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = AppStrings.catUpdates(lang).uppercase(),
+                    color = OpelTextPrimary,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp
+                )
+            }
+
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(OpelCockpitCard)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Close,
+                    contentDescription = "Close",
+                    tint = OpelTextPrimary
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // 1. Current Version & Check Action Card
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(OpelCockpitSurface)
+                    .border(1.2.dp, OpelMetallicBorder, RoundedCornerShape(10.dp))
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = AppStrings.updateCurrentVersion(lang),
+                        color = OpelTextMuted,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "v$currentVersionName",
+                        color = OpelTextPrimary,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "github.com/${AppUpdateManager.GITHUB_OWNER}/${AppUpdateManager.GITHUB_REPO}",
+                        color = OpelTextMuted,
+                        fontSize = 11.sp
+                    )
+                }
+
+                val isBusy = updateState is UpdateState.Checking || updateState is UpdateState.Downloading
+                Button(
+                    onClick = {
+                        showUnknownSourcesHint = false
+                        onCheckForUpdates()
+                    },
+                    enabled = !isBusy,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = OpelPrimaryRed,
+                        contentColor = Color.White,
+                        disabledContainerColor = OpelCockpitCard,
+                        disabledContentColor = OpelTextMuted
+                    ),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text(
+                        text = AppStrings.btnCheckUpdates(lang),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            // 2. Dynamic Status Card
+            when (updateState) {
+                is UpdateState.Idle -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(OpelCockpitSurface)
+                            .border(1.dp, OpelMetallicBorder, RoundedCornerShape(10.dp))
+                            .padding(16.dp)
+                    ) {
+                        Text(
+                            text = AppStrings.updateIdleHint(lang),
+                            color = OpelTextMuted,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+
+                is UpdateState.Checking -> {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(OpelCockpitSurface)
+                            .border(1.dp, OpelMetallicBorder, RoundedCornerShape(10.dp))
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CircularProgressIndicator(
+                            color = OpelPrimaryRed,
+                            strokeWidth = 2.5.dp,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(modifier = Modifier.width(14.dp))
+                        Text(
+                            text = AppStrings.updateChecking(lang),
+                            color = OpelTextPrimary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+
+                is UpdateState.UpToDate -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xFF0D140E))
+                            .border(1.2.dp, Color(0xFF2E7D32), RoundedCornerShape(10.dp))
+                            .padding(16.dp)
+                    ) {
+                        Text(
+                            text = AppStrings.updateUpToDate(lang, updateState.currentVersion),
+                            color = Color(0xFF81C784),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                is UpdateState.UpdateAvailable -> {
+                    val release = updateState.release
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xFF0D140E))
+                            .border(1.2.dp, Color(0xFF2E7D32), RoundedCornerShape(10.dp))
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = AppStrings.updateAvailableTitle(lang),
+                                    color = Color(0xFF4CAF50),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 1.sp
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                val sizeLabel = formatBytesMb(release.apkSizeBytes)
+                                Text(
+                                    text = "${AppStrings.updateLatestVersion(lang)}: v${release.versionName} • $sizeLabel",
+                                    color = OpelTextPrimary,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+
+                            Button(
+                                onClick = {
+                                    showUnknownSourcesHint = false
+                                    onDownloadUpdate(release)
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFF2E7D32),
+                                    contentColor = Color.White
+                                ),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    text = AppStrings.btnDownloadAndInstall(lang),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(OpelCockpitCard)
+                                .border(1.dp, OpelMetallicBorder, RoundedCornerShape(8.dp))
+                                .padding(12.dp)
+                        ) {
+                            Text(
+                                text = AppStrings.updateReleaseNotes(lang),
+                                color = OpelTextMuted,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.8.sp
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = release.releaseNotes.ifBlank { AppStrings.updateNoReleaseNotes(lang) },
+                                color = OpelTextPrimary,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp
+                            )
+                        }
+                    }
+                }
+
+                is UpdateState.Downloading -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(OpelCockpitSurface)
+                            .border(1.2.dp, OpelPrimaryRed, RoundedCornerShape(10.dp))
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = AppStrings.updateDownloading(lang),
+                                    color = OpelTextPrimary,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                val progressText = if (updateState.progressPercent >= 0 && updateState.totalBytes > 0L) {
+                                    "${updateState.progressPercent}% (${formatBytesMb(updateState.downloadedBytes)} / ${formatBytesMb(updateState.totalBytes)})"
+                                } else {
+                                    formatBytesMb(updateState.downloadedBytes)
+                                }
+                                Text(
+                                    text = "${updateState.release.apkFileName} • $progressText",
+                                    color = OpelTextMuted,
+                                    fontSize = 11.sp
+                                )
+                            }
+
+                            Button(
+                                onClick = onCancelUpdateDownload,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = OpelCockpitCard,
+                                    contentColor = OpelTextPrimary
+                                ),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, OpelMetallicBorder),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    text = AppStrings.btnCancelDownload(lang),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        if (updateState.progressPercent >= 0) {
+                            LinearProgressIndicator(
+                                progress = { (updateState.progressPercent / 100f).coerceIn(0f, 1f) },
+                                color = OpelPrimaryRed,
+                                trackColor = OpelCockpitCard,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                            )
+                        } else {
+                            LinearProgressIndicator(
+                                color = OpelPrimaryRed,
+                                trackColor = OpelCockpitCard,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                            )
+                        }
+                    }
+                }
+
+                is UpdateState.ReadyToInstall -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xFF0D140E))
+                            .border(1.2.dp, Color(0xFF2E7D32), RoundedCornerShape(10.dp))
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = AppStrings.updateReadyToInstallTitle(lang),
+                                    color = Color(0xFF4CAF50),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 1.sp
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = AppStrings.updateReadyToInstallDesc(lang),
+                                    color = OpelTextPrimary,
+                                    fontSize = 12.sp
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Button(
+                                onClick = {
+                                    val launched = onInstallUpdate()
+                                    showUnknownSourcesHint = !launched
+                                    if (!launched) {
+                                        Toast.makeText(
+                                            context,
+                                            AppStrings.updateUnknownSourcesHint(lang),
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFF2E7D32),
+                                    contentColor = Color.White
+                                ),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    text = AppStrings.btnInstallNow(lang),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        if (showUnknownSourcesHint) {
+                            Text(
+                                text = AppStrings.updateUnknownSourcesHint(lang),
+                                color = Color(0xFFFFB74D),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+
+                is UpdateState.Error -> {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xFF1F0B0D))
+                            .border(1.2.dp, OpelPrimaryRed, RoundedCornerShape(10.dp))
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = AppStrings.updateErrorTitle(lang),
+                                color = OpelPrimaryRed,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 1.sp
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = AppStrings.updateErrorMessage(lang, updateState.error),
+                                color = OpelTextPrimary,
+                                fontSize = 12.sp
+                            )
+                            if (!updateState.detail.isNullOrBlank()) {
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = updateState.detail,
+                                    color = OpelTextMuted,
+                                    fontSize = 10.sp
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Button(
+                            onClick = onCheckForUpdates,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = OpelPrimaryRed,
+                                contentColor = Color.White
+                            ),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                text = AppStrings.btnRetry(lang),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun formatBytesMb(bytes: Long): String {
+    if (bytes <= 0L) return "0 MB"
+    val mb = bytes.toDouble() / (1024.0 * 1024.0)
+    return String.format(Locale.US, "%.1f MB", mb)
 }

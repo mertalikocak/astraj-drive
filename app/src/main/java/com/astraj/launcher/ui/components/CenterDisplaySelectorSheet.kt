@@ -51,6 +51,7 @@ import com.astraj.launcher.domain.model.AppLanguage
 import com.astraj.launcher.domain.model.AppStrings
 import com.astraj.launcher.domain.model.CenterDisplayMode
 import com.astraj.launcher.domain.model.CenterWaitWidget
+import com.astraj.launcher.domain.model.MusicAnimIntensity
 import com.astraj.launcher.service.SpeedProvider
 import com.astraj.launcher.service.SpeedStatus
 import com.astraj.launcher.ui.theme.OpelCockpitCard
@@ -66,10 +67,12 @@ fun CenterDisplaySelectorSheet(
     currentMode: CenterDisplayMode,
     currentWaitWidget: CenterWaitWidget = CenterWaitWidget.LOGO,
     centerMusicAnim: Boolean = false,
+    centerMusicAnimIntensity: MusicAnimIntensity = MusicAnimIntensity.HIGH,
     appLanguage: AppLanguage = AppLanguage.TURKISH,
     onSelectMode: (CenterDisplayMode) -> Unit,
     onSelectWaitWidget: ((CenterWaitWidget) -> Unit)? = null,
     onToggleMusicAnim: ((Boolean) -> Unit)? = null,
+    onSelectMusicAnimIntensity: ((MusicAnimIntensity) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     BackHandler { onDismiss() }
@@ -355,6 +358,46 @@ fun CenterDisplaySelectorSheet(
                                 uncheckedBorderColor = OpelMetallicBorder
                             )
                         )
+                    }
+
+                    // 2. Hareket Şiddeti seçici (Düşük / Orta / Yüksek)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = AppStrings.musicAnimIntensity(appLanguage),
+                        color = OpelTextPrimary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        MusicAnimIntensity.values().forEach { item ->
+                            val isSelected = (centerMusicAnimIntensity == item)
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(42.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (isSelected) Color(0xFF221111) else OpelCockpitCard)
+                                    .border(
+                                        width = if (isSelected) 1.5.dp else 1.dp,
+                                        color = if (isSelected) OpelPrimaryRed else OpelMetallicBorder,
+                                        shape = RoundedCornerShape(8.dp)
+                                    )
+                                    .clickable { onSelectMusicAnimIntensity?.invoke(item) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = item.getLabel(appLanguage),
+                                    color = if (isSelected) OpelPrimaryRed else OpelTextPrimary,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                )
+                            }
+                        }
                     }
                 }
 

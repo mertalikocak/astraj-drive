@@ -1,11 +1,17 @@
 package com.astraj.launcher.ui.main
 
+import android.graphics.Bitmap
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,11 +24,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -34,41 +35,46 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.astraj.launcher.R
-import com.astraj.launcher.domain.model.AppLanguage
+import com.astraj.launcher.domain.model.ActionType
 import com.astraj.launcher.domain.model.CenterDisplayMode
 import com.astraj.launcher.domain.model.CenterWaitWidget
+import com.astraj.launcher.domain.model.CockpitMenuItem
 import com.astraj.launcher.domain.model.LauncherFontFamily
+import com.astraj.launcher.domain.model.LauncherSettings
+import com.astraj.launcher.domain.model.LauncherTheme
 import com.astraj.launcher.service.SpeedProvider
 import com.astraj.launcher.service.SpeedStatus
-import com.astraj.launcher.ui.components.AppDrawerScreen
-import com.astraj.launcher.ui.components.BottomControlBar
-import com.astraj.launcher.ui.components.CentralOpelLogo
 import com.astraj.launcher.ui.components.AnalogClock
 import com.astraj.launcher.ui.components.AnalogSpeedometer
+import com.astraj.launcher.ui.components.AppDrawerScreen
+import com.astraj.launcher.ui.components.BottomControlBar
 import com.astraj.launcher.ui.components.CenterDisplaySelectorSheet
+import com.astraj.launcher.ui.components.CentralOpelLogo
 import com.astraj.launcher.ui.components.DigitalSpeedometer
 import com.astraj.launcher.ui.components.MinimalTopClock
 import com.astraj.launcher.ui.components.MusicRing
 import com.astraj.launcher.ui.components.ShortcutAssignSheet
 import com.astraj.launcher.ui.components.SideNavMenu
 import com.astraj.launcher.ui.components.ThemeSettingsSheet
-import com.astraj.launcher.ui.theme.OpelMetallicBorder
+import com.astraj.launcher.ui.components.amg.AmgBottomNavBar
+import com.astraj.launcher.ui.components.amg.AmgCarHeroStage
+import com.astraj.launcher.ui.components.amg.AmgClockPanel
+import com.astraj.launcher.ui.components.amg.AmgMusicPlayerCard
+import com.astraj.launcher.ui.components.amg.AmgNavTab
 import com.astraj.launcher.ui.theme.OpelPrimaryRed
 import com.astraj.launcher.ui.theme.OpelPureBlack
-import com.astraj.launcher.ui.theme.OpelTextMuted
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
@@ -84,18 +90,314 @@ fun MainScreen(
     val editingSlot by viewModel.editingSlot.collectAsState()
     val launcherSettings by viewModel.launcherSettings.collectAsState()
 
-    val isWifiConnected by viewModel.isWifiConnected.collectAsState()
-    val isBluetoothEnabled by viewModel.isBluetoothEnabled.collectAsState()
     val isPlaying by viewModel.isPlaying.collectAsState()
     val currentMediaTitle by viewModel.currentMediaTitle.collectAsState()
     val currentMediaArtist by viewModel.currentMediaArtist.collectAsState()
+    val mediaAlbumArt by viewModel.mediaAlbumArt.collectAsState()
+    val mediaDurationMs by viewModel.mediaDurationMs.collectAsState()
+    val mediaPositionMs by viewModel.mediaPositionMs.collectAsState()
+    val mediaPositionUpdateTimeMs by viewModel.mediaPositionUpdateTimeMs.collectAsState()
+    val mediaPlaybackSpeed by viewModel.mediaPlaybackSpeed.collectAsState()
     val isNotificationAccessGranted by viewModel.isNotificationAccessGranted.collectAsState()
 
     val leftMenuItems by viewModel.leftMenuItems.collectAsState()
     val rightMenuItems by viewModel.rightMenuItems.collectAsState()
+    val updateState by viewModel.updateState.collectAsState()
 
+    LaunchedEffect(viewModel.userMessage) {
+        viewModel.userMessage.collectLatest { message ->
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val activeNavTab: AmgNavTab? = when {
+        isAppDrawerVisible -> AmgNavTab.APPS
+        isThemeSettingsVisible -> AmgNavTab.SETTINGS
+        else -> null
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(OpelPureBlack)
+    ) {
+        Crossfade(
+            targetState = launcherSettings.launcherTheme,
+            animationSpec = tween(durationMillis = 250),
+            label = "LauncherThemeCrossfade"
+        ) { activeTheme ->
+            when (activeTheme) {
+                LauncherTheme.SPORT -> {
+                    SportHomeContent(
+                        launcherSettings = launcherSettings,
+                        isPlaying = isPlaying,
+                        currentMediaTitle = currentMediaTitle,
+                        currentMediaArtist = currentMediaArtist,
+                        mediaAlbumArt = mediaAlbumArt,
+                        mediaDurationMs = mediaDurationMs,
+                        mediaPositionMs = mediaPositionMs,
+                        mediaPositionUpdateTimeMs = mediaPositionUpdateTimeMs,
+                        mediaPlaybackSpeed = mediaPlaybackSpeed,
+                        leftMenuItems = leftMenuItems,
+                        rightMenuItems = rightMenuItems,
+                        activeNavTab = activeNavTab,
+                        viewModel = viewModel
+                    )
+                }
+
+                LauncherTheme.CLASSIC -> {
+                    ClassicCockpitHomeContent(
+                        launcherSettings = launcherSettings,
+                        isPlaying = isPlaying,
+                        currentMediaTitle = currentMediaTitle,
+                        currentMediaArtist = currentMediaArtist,
+                        leftMenuItems = leftMenuItems,
+                        rightMenuItems = rightMenuItems,
+                        viewModel = viewModel
+                    )
+                }
+            }
+        }
+
+        // 1. Theme and UI Scale Settings Modal Sheet (Animated Full-Screen)
+        AnimatedVisibility(
+            visible = isThemeSettingsVisible,
+            enter = fadeIn(tween(220, easing = LinearOutSlowInEasing)) +
+                    scaleIn(initialScale = 0.94f, animationSpec = tween(220, easing = LinearOutSlowInEasing)),
+            exit = fadeOut(tween(170, easing = FastOutLinearInEasing)) +
+                    scaleOut(targetScale = 0.94f, animationSpec = tween(170, easing = FastOutLinearInEasing))
+        ) {
+            ThemeSettingsSheet(
+                currentSettings = launcherSettings,
+                isNotificationAccessGranted = isNotificationAccessGranted,
+                currentVersionName = viewModel.currentVersionName,
+                updateState = updateState,
+                onCheckForUpdates = { viewModel.checkForUpdates() },
+                onDownloadUpdate = { release -> viewModel.downloadUpdate(context, release) },
+                onCancelUpdateDownload = { viewModel.cancelUpdateDownload() },
+                onInstallUpdate = { viewModel.installDownloadedUpdate(context) },
+                onSaveSettings = { newSettings ->
+                    viewModel.updateLauncherSettings(newSettings)
+                },
+                onOpenSystemSettings = {
+                    viewModel.closeThemeSettings()
+                    viewModel.openSystemSettings()
+                },
+                onOpenNotificationSettings = {
+                    viewModel.openNotificationAccessSettings()
+                },
+                onDismiss = {
+                    viewModel.closeThemeSettings()
+                }
+            )
+        }
+
+        // 2. Shortcut Assignment Modal (Animated Full-Screen)
+        AnimatedVisibility(
+            visible = editingSlot != null,
+            enter = fadeIn(tween(220, easing = LinearOutSlowInEasing)) +
+                    scaleIn(initialScale = 0.94f, animationSpec = tween(220, easing = LinearOutSlowInEasing)),
+            exit = fadeOut(tween(170, easing = FastOutLinearInEasing)) +
+                    scaleOut(targetScale = 0.94f, animationSpec = tween(170, easing = FastOutLinearInEasing))
+        ) {
+            editingSlot?.let { slot ->
+                ShortcutAssignSheet(
+                    slot = slot,
+                    apps = installedApps,
+                    appLanguage = launcherSettings.appLanguage,
+                    onSaveCustomShortcut = { config ->
+                        viewModel.assignSlotCustomConfig(slot, config)
+                    },
+                    onResetToDefault = {
+                        viewModel.resetSlotToDefault(slot)
+                    },
+                    onDismiss = {
+                        viewModel.closeSlotEditor()
+                    }
+                )
+            }
+        }
+
+        // 3. Dedicated Full-Screen Applications Window (Animated App Drawer)
+        AnimatedVisibility(
+            visible = isAppDrawerVisible,
+            enter = fadeIn(tween(220, easing = LinearOutSlowInEasing)) +
+                    scaleIn(initialScale = 0.94f, animationSpec = tween(220, easing = LinearOutSlowInEasing)),
+            exit = fadeOut(tween(170, easing = FastOutLinearInEasing)) +
+                    scaleOut(targetScale = 0.94f, animationSpec = tween(170, easing = FastOutLinearInEasing))
+        ) {
+            AppDrawerScreen(
+                apps = installedApps,
+                appLanguage = launcherSettings.appLanguage,
+                onAppClick = { app ->
+                    viewModel.onAppClick(app)
+                },
+                onDismiss = {
+                    viewModel.closeAppDrawer()
+                }
+            )
+        }
+
+        // 4. Center Focal Display Selector Sheet (Classic theme center selector)
+        AnimatedVisibility(
+            visible = isCenterSelectorVisible,
+            enter = fadeIn(tween(220, easing = LinearOutSlowInEasing)) +
+                    scaleIn(initialScale = 0.94f, animationSpec = tween(220, easing = LinearOutSlowInEasing)),
+            exit = fadeOut(tween(170, easing = FastOutLinearInEasing)) +
+                    scaleOut(targetScale = 0.94f, animationSpec = tween(170, easing = FastOutLinearInEasing))
+        ) {
+            CenterDisplaySelectorSheet(
+                currentMode = launcherSettings.centerDisplayMode,
+                currentWaitWidget = launcherSettings.centerWaitWidget,
+                centerMusicAnim = launcherSettings.centerMusicAnim,
+                centerMusicAnimIntensity = launcherSettings.centerMusicAnimIntensity,
+                appLanguage = launcherSettings.appLanguage,
+                onSelectMode = { newMode ->
+                    viewModel.updateLauncherSettings(
+                        launcherSettings.copy(centerDisplayMode = newMode)
+                    )
+                    viewModel.closeCenterSelector()
+                },
+                onSelectWaitWidget = { newWaitWidget ->
+                    viewModel.updateLauncherSettings(
+                        launcherSettings.copy(centerWaitWidget = newWaitWidget)
+                    )
+                },
+                onToggleMusicAnim = { enabled ->
+                    viewModel.updateLauncherSettings(
+                        launcherSettings.copy(centerMusicAnim = enabled)
+                    )
+                },
+                onSelectMusicAnimIntensity = { newIntensity ->
+                    viewModel.updateLauncherSettings(
+                        launcherSettings.copy(centerMusicAnimIntensity = newIntensity)
+                    )
+                },
+                onDismiss = {
+                    viewModel.closeCenterSelector()
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun SportHomeContent(
+    launcherSettings: LauncherSettings,
+    isPlaying: Boolean,
+    currentMediaTitle: String,
+    currentMediaArtist: String,
+    mediaAlbumArt: Bitmap?,
+    mediaDurationMs: Long,
+    mediaPositionMs: Long,
+    mediaPositionUpdateTimeMs: Long,
+    mediaPlaybackSpeed: Float,
+    leftMenuItems: List<CockpitMenuItem>,
+    rightMenuItems: List<CockpitMenuItem>,
+    activeNavTab: AmgNavTab?,
+    viewModel: MainViewModel
+) {
+    val radioSlot = remember(leftMenuItems) {
+        leftMenuItems.firstOrNull { it.slotId == CockpitMenuItem.SLOT_RADIO }
+    }
+    val navSlot = remember(leftMenuItems) {
+        leftMenuItems.firstOrNull { it.slotId == CockpitMenuItem.SLOT_NAV }
+    }
+    val mediaSlot = remember(leftMenuItems) {
+        leftMenuItems.firstOrNull { it.slotId == CockpitMenuItem.SLOT_MUSIC }
+    }
+    val phoneSlot = remember(rightMenuItems) {
+        rightMenuItems.firstOrNull { it.slotId == CockpitMenuItem.SLOT_PHONE }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(
+                top = launcherSettings.topOffsetDp.dp,
+                bottom = launcherSettings.bottomOffsetDp.dp,
+                start = launcherSettings.leftOffsetDp.dp,
+                end = launcherSettings.rightOffsetDp.dp
+            )
+    ) {
+        // 1. MAIN AREA (0-465dp on 1024x600): Clock (Left) | Astra J Sport Hero (Center) | Floating Music Player (Right)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .clipToBounds()
+        ) {
+            AmgCarHeroStage(
+                carHeightFraction = launcherSettings.sportCarScalePercent / 100f,
+                modifier = Modifier.fillMaxSize()
+            )
+
+            AmgClockPanel(
+                appLanguage = launcherSettings.appLanguage,
+                clockFontSizeSp = launcherSettings.sportClockSizeSp,
+                modifier = Modifier.align(Alignment.CenterStart)
+            )
+
+            AmgMusicPlayerCard(
+                isPlaying = isPlaying,
+                mediaTitle = currentMediaTitle,
+                mediaArtist = currentMediaArtist,
+                albumArt = mediaAlbumArt,
+                durationMs = mediaDurationMs,
+                positionMs = mediaPositionMs,
+                positionUpdateTimeMs = mediaPositionUpdateTimeMs,
+                playbackSpeed = mediaPlaybackSpeed,
+                onPrevious = { viewModel.mediaPrevious() },
+                onPlayPause = { viewModel.mediaPlayPause() },
+                onNext = { viewModel.mediaNext() },
+                onOpenMedia = {
+                    if (mediaSlot != null && mediaSlot.isCustomized) {
+                        viewModel.onSlotClick(mediaSlot)
+                    } else {
+                        viewModel.openBluetoothMusic()
+                    }
+                },
+                appLanguage = launcherSettings.appLanguage,
+                cardWidthDp = launcherSettings.sportMusicCardWidthDp,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 22.dp)
+            )
+        }
+
+        // 2. BOTTOM NAVIGATION DOCK (465-600dp): 6 equally spaced touch targets with long-press customization
+        AmgBottomNavBar(
+            activeTab = activeNavTab,
+            appLanguage = launcherSettings.appLanguage,
+            radioSlot = radioSlot,
+            navSlot = navSlot,
+            mediaSlot = mediaSlot,
+            phoneSlot = phoneSlot,
+            onRadioClick = { viewModel.onActionClick(ActionType.RADIO) },
+            onNavigationClick = { viewModel.onActionClick(ActionType.NAVIGATION) },
+            onMediaClick = { viewModel.openBluetoothMusic() },
+            onPhoneClick = { viewModel.onActionClick(ActionType.PHONE) },
+            onAppsClick = { viewModel.openAppDrawer() },
+            onSettingsClick = { viewModel.openThemeSettings() },
+            onSlotClick = { slot -> viewModel.onSlotClick(slot) },
+            onSlotLongClick = { slot -> viewModel.onSlotLongClick(slot) },
+            dockHeightDp = launcherSettings.sportDockHeightDp,
+            iconSizeDp = launcherSettings.sportDockIconSizeDp
+        )
+    }
+}
+
+@Composable
+private fun ClassicCockpitHomeContent(
+    launcherSettings: LauncherSettings,
+    isPlaying: Boolean,
+    currentMediaTitle: String,
+    currentMediaArtist: String,
+    leftMenuItems: List<CockpitMenuItem>,
+    rightMenuItems: List<CockpitMenuItem>,
+    viewModel: MainViewModel
+) {
     val speedStatus by SpeedProvider.status.collectAsState()
-    val satellites by SpeedProvider.satellites.collectAsState()
 
     val isCenterSpeedometer = launcherSettings.centerDisplayMode == CenterDisplayMode.DIGITAL_SPEEDOMETER ||
             launcherSettings.centerDisplayMode == CenterDisplayMode.ANALOG_SPEEDOMETER
@@ -104,7 +406,6 @@ fun MainScreen(
     var hasHadInitialFix by remember { mutableStateOf(false) }
     var showStandby by remember { mutableStateOf(false) }
 
-    // B3: Ana ekran görünür (lifecycle STARTED) durumunu izleme
     val lifecycleOwner = LocalLifecycleOwner.current
     var isScreenActive by remember {
         mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
@@ -138,7 +439,6 @@ fun MainScreen(
                 if (!hasHadInitialFix) {
                     showStandby = true
                 } else {
-                    // Kesintisiz 30 sn SEARCHING sürerse bekleme ekranına dön
                     delay(30_000L)
                     showStandby = true
                 }
@@ -160,16 +460,6 @@ fun MainScreen(
     val computedTextSize = (launcherSettings.menuTextSizeSp * scaleFactor).sp
     val computedItemHeight = (launcherSettings.menuItemHeightDp * scaleFactor).dp
     val computedPadding = (24 * scaleFactor).dp
-    val bottomOffset = launcherSettings.bottomOffsetDp.dp
-    val topOffset = launcherSettings.topOffsetDp.dp
-    val leftOffset = launcherSettings.leftOffsetDp.dp
-    val rightOffset = launcherSettings.rightOffsetDp.dp
-
-    LaunchedEffect(viewModel.userMessage) {
-        viewModel.userMessage.collectLatest { message ->
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-        }
-    }
 
     val currentMinuteTick by produceState(initialValue = 0) {
         while (true) {
@@ -201,15 +491,14 @@ fun MainScreen(
             .fillMaxSize()
             .background(OpelPureBlack)
     ) {
-        // Opel Red Ambient Cockpit Lighting (Rich & Distinct on Car LCDs)
+        // Opel Red Ambient Cockpit Lighting
         if (redIntensity > 0.05f) {
-            // 1. Center Red Cockpit Aura behind Central Cluster
             val auraRadius = (450f + 160f * redIntensity).coerceAtMost(1100f)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
-                        androidx.compose.ui.graphics.Brush.radialGradient(
+                        Brush.radialGradient(
                             colors = listOf(
                                 Color(0xFFE10613).copy(alpha = (0.55f * redIntensity).coerceIn(0f, 0.95f)),
                                 Color(0xFF99000C).copy(alpha = (0.32f * redIntensity).coerceIn(0f, 0.85f)),
@@ -221,7 +510,6 @@ fun MainScreen(
                     )
             )
 
-            // 2. Bottom Console Red Horizon Ambient Glow
             val bottomGlowHeight = (130 + launcherSettings.bottomBarHeightDp * 0.4f + 30f * (redIntensity - 1f).coerceAtLeast(0f)).dp
             Box(
                 modifier = Modifier
@@ -229,7 +517,7 @@ fun MainScreen(
                     .height(bottomGlowHeight)
                     .align(Alignment.BottomCenter)
                     .background(
-                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                        Brush.verticalGradient(
                             colors = listOf(
                                 Color.Transparent,
                                 Color(0xFFB3000C).copy(alpha = (0.30f * redIntensity).coerceIn(0f, 0.85f)),
@@ -244,19 +532,17 @@ fun MainScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(
-                    top = topOffset,
-                    bottom = bottomOffset,
-                    start = leftOffset,
-                    end = rightOffset
+                    top = launcherSettings.topOffsetDp.dp,
+                    bottom = launcherSettings.bottomOffsetDp.dp,
+                    start = launcherSettings.leftOffsetDp.dp,
+                    end = launcherSettings.rightOffsetDp.dp
                 )
         ) {
-            // 1. TOP AREA: Minimalist Digital Clock + Date & Day
             MinimalTopClock(
                 fontFamily = currentFontFamily,
                 appLanguage = launcherSettings.appLanguage
             )
 
-            // 2. CENTER AREA: Left Menu | Central Opel Logo | Right Menu
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -270,7 +556,6 @@ fun MainScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    // LEFT NAVIGATION MENU
                     SideNavMenu(
                         items = leftMenuItems,
                         fontFamily = currentFontFamily,
@@ -286,19 +571,17 @@ fun MainScreen(
 
                     Spacer(modifier = Modifier.width(16.dp))
 
-                    // CENTER FOCAL POINT WITH LONG-PRESS CUSTOMIZATION, GPS STANDBY & MUSIC RING
                     Box(
                         modifier = Modifier.size(computedLogoSize),
                         contentAlignment = Alignment.Center
                     ) {
-                        // B2, B3: Müzik animasyonu merkez bileşenin ARKASINDA yer alır
                         if (launcherSettings.centerMusicAnim) {
                             MusicRing(
-                                isPlaying = isPlaying && isScreenActive,
+                                isPlaying = isPlaying,
+                                isScreenVisible = isScreenActive,
+                                intensity = launcherSettings.centerMusicAnimIntensity,
                                 color = OpelPrimaryRed,
-                                modifier = Modifier
-                                    .wrapContentSize(align = Alignment.Center, unbounded = true)
-                                    .size(computedLogoSize + (46.dp * scaleFactor.coerceAtMost(1f)))
+                                modifier = Modifier.fillMaxSize()
                             )
                         }
 
@@ -405,7 +688,6 @@ fun MainScreen(
 
                     Spacer(modifier = Modifier.width(16.dp))
 
-                    // RIGHT NAVIGATION MENU
                     SideNavMenu(
                         items = rightMenuItems,
                         fontFamily = currentFontFamily,
@@ -421,7 +703,6 @@ fun MainScreen(
                 }
             }
 
-            // 3. BOTTOM CONTROL BAR: Full-width controls
             BottomControlBar(
                 isPlaying = isPlaying,
                 mediaTitle = currentMediaTitle,
@@ -434,115 +715,6 @@ fun MainScreen(
                 onOpenMusic = { viewModel.openBluetoothMusic() },
                 barHeightDp = launcherSettings.bottomBarHeightDp,
                 appLanguage = launcherSettings.appLanguage
-            )
-        }
-
-        // Theme and UI Scale Settings Modal Sheet
-        // 1. Theme and UI Scale Settings Modal Sheet (Animated Full-Screen)
-        androidx.compose.animation.AnimatedVisibility(
-            visible = isThemeSettingsVisible,
-            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, easing = androidx.compose.animation.core.LinearOutSlowInEasing)) +
-                    androidx.compose.animation.scaleIn(initialScale = 0.94f, animationSpec = androidx.compose.animation.core.tween(220, easing = androidx.compose.animation.core.LinearOutSlowInEasing)),
-            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(170, easing = androidx.compose.animation.core.FastOutLinearInEasing)) +
-                    androidx.compose.animation.scaleOut(targetScale = 0.94f, animationSpec = androidx.compose.animation.core.tween(170, easing = androidx.compose.animation.core.FastOutLinearInEasing))
-        ) {
-            ThemeSettingsSheet(
-                currentSettings = launcherSettings,
-                isNotificationAccessGranted = isNotificationAccessGranted,
-                onSaveSettings = { newSettings ->
-                    viewModel.updateLauncherSettings(newSettings)
-                },
-                onOpenSystemSettings = {
-                    viewModel.closeThemeSettings()
-                    viewModel.openSystemSettings()
-                },
-                onOpenNotificationSettings = {
-                    viewModel.openNotificationAccessSettings()
-                },
-                onDismiss = {
-                    viewModel.closeThemeSettings()
-                }
-            )
-        }
-
-        // 2. Shortcut Assignment Modal (Animated Full-Screen)
-        androidx.compose.animation.AnimatedVisibility(
-            visible = editingSlot != null,
-            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, easing = androidx.compose.animation.core.LinearOutSlowInEasing)) +
-                    androidx.compose.animation.scaleIn(initialScale = 0.94f, animationSpec = androidx.compose.animation.core.tween(220, easing = androidx.compose.animation.core.LinearOutSlowInEasing)),
-            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(170, easing = androidx.compose.animation.core.FastOutLinearInEasing)) +
-                    androidx.compose.animation.scaleOut(targetScale = 0.94f, animationSpec = androidx.compose.animation.core.tween(170, easing = androidx.compose.animation.core.FastOutLinearInEasing))
-        ) {
-            editingSlot?.let { slot ->
-                ShortcutAssignSheet(
-                    slot = slot,
-                    apps = installedApps,
-                    appLanguage = launcherSettings.appLanguage,
-                    onSaveCustomShortcut = { config ->
-                        viewModel.assignSlotCustomConfig(slot, config)
-                    },
-                    onResetToDefault = {
-                        viewModel.resetSlotToDefault(slot)
-                    },
-                    onDismiss = {
-                        viewModel.closeSlotEditor()
-                    }
-                )
-            }
-        }
-
-        // 3. Dedicated Full-Screen Applications Window (Animated App Drawer)
-        androidx.compose.animation.AnimatedVisibility(
-            visible = isAppDrawerVisible,
-            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, easing = androidx.compose.animation.core.LinearOutSlowInEasing)) +
-                    androidx.compose.animation.scaleIn(initialScale = 0.94f, animationSpec = androidx.compose.animation.core.tween(220, easing = androidx.compose.animation.core.LinearOutSlowInEasing)),
-            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(170, easing = androidx.compose.animation.core.FastOutLinearInEasing)) +
-                    androidx.compose.animation.scaleOut(targetScale = 0.94f, animationSpec = androidx.compose.animation.core.tween(170, easing = androidx.compose.animation.core.FastOutLinearInEasing))
-        ) {
-            AppDrawerScreen(
-                apps = installedApps,
-                appLanguage = launcherSettings.appLanguage,
-                onAppClick = { app ->
-                    viewModel.onAppClick(app)
-                },
-                onDismiss = {
-                    viewModel.closeAppDrawer()
-                }
-            )
-        }
-
-        // 4. Center Focal Display Selector Sheet (Animated Full-Screen)
-        androidx.compose.animation.AnimatedVisibility(
-            visible = isCenterSelectorVisible,
-            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, easing = androidx.compose.animation.core.LinearOutSlowInEasing)) +
-                    androidx.compose.animation.scaleIn(initialScale = 0.94f, animationSpec = androidx.compose.animation.core.tween(220, easing = androidx.compose.animation.core.LinearOutSlowInEasing)),
-            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(170, easing = androidx.compose.animation.core.FastOutLinearInEasing)) +
-                    androidx.compose.animation.scaleOut(targetScale = 0.94f, animationSpec = androidx.compose.animation.core.tween(170, easing = androidx.compose.animation.core.FastOutLinearInEasing))
-        ) {
-            CenterDisplaySelectorSheet(
-                currentMode = launcherSettings.centerDisplayMode,
-                currentWaitWidget = launcherSettings.centerWaitWidget,
-                centerMusicAnim = launcherSettings.centerMusicAnim,
-                appLanguage = launcherSettings.appLanguage,
-                onSelectMode = { newMode ->
-                    viewModel.updateLauncherSettings(
-                        launcherSettings.copy(centerDisplayMode = newMode)
-                    )
-                    viewModel.closeCenterSelector()
-                },
-                onSelectWaitWidget = { newWaitWidget ->
-                    viewModel.updateLauncherSettings(
-                        launcherSettings.copy(centerWaitWidget = newWaitWidget)
-                    )
-                },
-                onToggleMusicAnim = { enabled ->
-                    viewModel.updateLauncherSettings(
-                        launcherSettings.copy(centerMusicAnim = enabled)
-                    )
-                },
-                onDismiss = {
-                    viewModel.closeCenterSelector()
-                }
             )
         }
     }
