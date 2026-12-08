@@ -1,0 +1,103 @@
+package com.astraj.launcher.service
+
+import android.content.Context
+import android.provider.Settings
+import android.util.Log
+
+/**
+ * Controls Topway hardware backlight brightness via reflection on `android.tw.john.TWUtil`.
+ * Verified from head unit logs: `what = 0x0204, arg1 = 1, arg2 = level (0..7)`.
+ */
+object TopwayBrightnessController {
+
+    private const val TAG = "TopwayBrightness"
+    private const val WHAT_BRIGHTNESS = 0x0204
+    private const val ARG1_SET_BRIGHTNESS = 1
+    const val MIN_LEVEL = 0
+    const val MAX_LEVEL = 7
+
+    fun setBrightnessLevel(context: Context, level: Int): Result<Int> {
+        val clamped = level.coerceIn(MIN_LEVEL, MAX_LEVEL)
+        val appContext = context.applicationContext
+
+        val cls = try {
+            Class.forName("android.tw.john.TWUtil")
+        } catch (e: ClassNotFoundException) {
+            return Result.failure(IllegalStateException("TWUtil sinifi bulunamadi (emulator?)"))
+        }
+
+        return try {
+            val util = cls.getConstructor().newInstance()
+            try {
+                val openMethod = cls.methods.firstOrNull {
+                    it.name == "open" &&
+                        it.parameterTypes.size == 1 &&
+                        it.parameterTypes[0] == ShortArray::class.java
+                }
+                openMethod?.invoke(util, shortArrayOf(WHAT_BRIGHTNESS.toShort()))
+
+                val startMethod = cls.methods.firstOrNull {
+                    it.name == "start" && it.parameterTypes.isEmpty()
+                }
+                startMethod?.invoke(util)
+
+                val writeMethod = cls.methods.firstOrNull {
+                    it.name == "write" &&
+                        it.parameterTypes.size == 3 &&
+                        it.parameterTypes[0] == Int::class.javaPrimitiveType &&
+                        it.parameterTypes[1] == Int::class.javaPrimitiveType &&
+                        it.parameterTypes[2] == Int::class.javaPrimitiveType
+                } ?: return Result.failure(IllegalStateException("TWUtil.write(int, int, int) bulunamadi"))
+
+                writeMethod.invoke(util, WHAT_BRIGHTNESS, ARG1_SET_BRIGHTNESS, clamped)
+            } finally {
+                try {
+                    val stopMethod = cls.methods.firstOrNull {
+                        it.name == "stop" && it.parameterTypes.isEmpty()
+                    }
+                    stopMethod?.invoke(util)
+                } catch (t: Throwable) {
+                    Log.w(TAG, "stop() failed: ${t.message}")
+                }
+                try {
+                    val closeMethod = cls.methods.firstOrNull {
+                        it.name == "close" && it.parameterTypes.isEmpty()
+                    }
+                    closeMethod?.invoke(util)
+                } catch (t: Throwable) {
+                    Log.w(TAG, "close() failed: ${t.message}")
+                }
+            }
+
+            // Best-effort sync of Topway system seekbar setting if permission is granted
+            try {
+                if (Settings.System.canWrite(appContext)) {
+                    Settings.System.putInt(
+                        appContext.contentResolver,
+                        "brightseekbar_progress0",
+                        clamped
+                    )
+                }
+            } catch (_: Exception) {
+            }
+
+            Result.success(clamped)
+        } catch (t: Throwable) {
+            Log.w(TAG, "setBrightnessLevel($clamped) failed", t)
+            Result.failure(t)
+        }
+    }
+
+    fun readBrightnessLevelsSnapshot(context: Context): String {
+        val resolver = context.applicationContext.contentResolver
+        fun readInt(key: String): String = try {
+            Settings.System.getInt(resolver, key).toString()
+        } catch (_: Exception) {
+            "?"
+        }
+        val p0 = readInt("brightseekbar_progress0")
+        val p1 = readInt("brightseekbar_progress1")
+        val p2 = readInt("brightseekbar_progress2")
+        return "bright0=$p0, bright1=$p1, bright2=$p2"
+    }
+}

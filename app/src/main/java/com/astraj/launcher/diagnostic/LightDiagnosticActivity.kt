@@ -386,8 +386,7 @@ private fun LightDiagnosticScreen(onClose: () -> Unit) {
                     ) {
                         Button(
                             onClick = {
-                                val ok = LightDiagnosticRecorder.testSetBrightness(context, 255)
-                                if (!ok) canWriteSettings = Settings.System.canWrite(context)
+                                LightDiagnosticRecorder.testSetBrightness(context, 7)
                             },
                             modifier = Modifier
                                 .weight(1f)
@@ -400,13 +399,12 @@ private fun LightDiagnosticScreen(onClose: () -> Unit) {
                             shape = RoundedCornerShape(8.dp),
                             contentPadding = PaddingValues(horizontal = 6.dp)
                         ) {
-                            Text(text = "PARLAKLIK %100", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(text = "PARLAKLIK %100 (7)", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
 
                         Button(
                             onClick = {
-                                val ok = LightDiagnosticRecorder.testSetBrightness(context, 50)
-                                if (!ok) canWriteSettings = Settings.System.canWrite(context)
+                                LightDiagnosticRecorder.testSetBrightness(context, 1)
                             },
                             modifier = Modifier
                                 .weight(1f)
@@ -419,7 +417,7 @@ private fun LightDiagnosticScreen(onClose: () -> Unit) {
                             shape = RoundedCornerShape(8.dp),
                             contentPadding = PaddingValues(horizontal = 6.dp)
                         ) {
-                            Text(text = "PARLAKLIK %20", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(text = "PARLAKLIK %20 (1)", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

@@ -12,6 +12,7 @@ import android.os.Looper
 import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Log
+import com.astraj.launcher.service.TopwayBrightnessController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -280,39 +281,32 @@ object LightDiagnosticRecorder {
         }
     }
 
-    fun testSetBrightness(context: Context, targetValue: Int): Boolean {
+    fun testSetBrightness(context: Context, targetLevel: Int): Boolean {
         val appContext = context.applicationContext
-        if (!Settings.System.canWrite(appContext)) {
-            logLine(appContext, "[TEST] WRITE_SETTINGS izni yok! Once izin verin.")
-            return false
-        }
+        val clamped = targetLevel.coerceIn(
+            TopwayBrightnessController.MIN_LEVEL,
+            TopwayBrightnessController.MAX_LEVEL
+        )
 
-        val clamped = targetValue.coerceIn(1, 255)
         scope.launch {
             val beforeSys = readBrightnessSnapshot(appContext)
-            val beforeBl = readBacklightCompact()
-            logLine(appContext, "[TEST] Parlaklik -> $clamped ayarlanmadan ONCE: $beforeSys | bl=$beforeBl")
+            val beforeTw = TopwayBrightnessController.readBrightnessLevelsSnapshot(appContext)
+            logLine(appContext, "[TEST] TWUtil parlaklik -> $clamped ONCE: $beforeTw | $beforeSys")
 
-            try {
-                Settings.System.putInt(
-                    appContext.contentResolver,
-                    Settings.System.SCREEN_BRIGHTNESS_MODE,
-                    Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
-                )
-                Settings.System.putInt(
-                    appContext.contentResolver,
-                    Settings.System.SCREEN_BRIGHTNESS,
-                    clamped
-                )
-            } catch (e: Exception) {
-                logLine(appContext, "[TEST HATA] Parlaklik yazilamadi: ${e.message}")
-                return@launch
-            }
+            val res = TopwayBrightnessController.setBrightnessLevel(appContext, clamped)
+            res.fold(
+                onSuccess = { lvl ->
+                    logLine(appContext, "[TEST] TWUtil write(0x0204, 1, $lvl) OK")
+                },
+                onFailure = { err ->
+                    logLine(appContext, "[TEST HATA] TWUtil parlaklik basarisiz: ${err.message}")
+                }
+            )
 
             delay(350)
             val afterSys = readBrightnessSnapshot(appContext)
-            val afterBl = readBacklightCompact()
-            logLine(appContext, "[TEST] Parlaklik -> $clamped ayarlandiktan SONRA: $afterSys | bl=$afterBl")
+            val afterTw = TopwayBrightnessController.readBrightnessLevelsSnapshot(appContext)
+            logLine(appContext, "[TEST] TWUtil parlaklik -> $clamped SONRA: $afterTw | $afterSys")
         }
         return true
     }
