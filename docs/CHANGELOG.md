@@ -1,5 +1,16 @@
 # Changelog
 
+### [2026-12-08] - Diagnostic Log Share / Drive Export
+
+**Summary:** Added a `PAYLAŞ / DRIVE` share button to `LightDiagnosticActivity` so recorded headlight/brightness logs can be shared directly to Google Drive or other apps via `FileProvider`.
+**Modified files:**
+- `app/src/main/res/xml/file_paths.xml`
+- `app/src/main/java/com/astraj/launcher/diagnostic/LightDiagnosticRecorder.kt`
+- `app/src/main/java/com/astraj/launcher/diagnostic/LightDiagnosticActivity.kt`
+**Tests:**
+- `gradlew.bat testDebugUnitTest`: PASSED (`TopwayParserTest`: 3/3, `VersionComparatorTest`: 4/4).
+- `gradlew.bat assembleDebug assembleRelease`: PASSED.
+
 ### [2026-12-07] - Debug Build Indicator & Persistent CI Debug Signing
 
 **Summary:** Added visible `DEBUG` badges and channel hints in Settings (`ThemeSettingsSheet`) and configured CI debug builds to use the persistent release keystore when available so debug builds can self-update cleanly across releases.

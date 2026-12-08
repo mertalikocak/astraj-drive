@@ -1,9 +1,11 @@
 package com.astraj.launcher.diagnostic
 
+import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import androidx.core.content.FileProvider
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
@@ -257,7 +259,7 @@ private fun LightDiagnosticScreen(onClose: () -> Unit) {
                         fontSize = 11.sp
                     )
                     Text(
-                        text = "3. KAYDI DURDUR → DOWNLOAD'A KAYDET",
+                        text = "3. KAYDI DURDUR → DOWNLOAD'A KAYDET veya PAYLAŞ / DRIVE",
                         color = OpelTextPrimary,
                         fontSize = 11.sp
                     )
@@ -470,6 +472,57 @@ private fun LightDiagnosticScreen(onClose: () -> Unit) {
                     ) {
                         Text(text = "TEMİZLE", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
+                }
+
+                // Share / Google Drive Button
+                Button(
+                    onClick = {
+                        scope.launch {
+                            val result = withContext(Dispatchers.IO) {
+                                LightDiagnosticRecorder.prepareShareFile(context)
+                            }
+                            result.fold(
+                                onSuccess = { file ->
+                                    try {
+                                        val uri = FileProvider.getUriForFile(
+                                            context,
+                                            "${context.packageName}.fileprovider",
+                                            file
+                                        )
+                                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_STREAM, uri)
+                                            putExtra(Intent.EXTRA_SUBJECT, file.name)
+                                            clipData = ClipData.newRawUri(file.name, uri)
+                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                        }
+                                        val chooser = Intent.createChooser(
+                                            shareIntent,
+                                            "Log Dosyasını Paylaş (Drive)"
+                                        )
+                                        context.startActivity(chooser)
+                                        statusBanner = true to "Paylaşım açıldı: ${file.name}"
+                                    } catch (e: Exception) {
+                                        statusBanner = false to "Paylaşım hatası: ${e.message ?: "bilinmeyen"}"
+                                    }
+                                },
+                                onFailure = { err ->
+                                    statusBanner = false to "Hata: ${err.message ?: "bilinmeyen"}"
+                                }
+                            )
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(40.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF1565C0),
+                        contentColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp)
+                ) {
+                    Text(text = "PAYLAŞ / DRIVE", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
 
                 statusBanner?.let { (success, msg) ->

@@ -366,6 +366,33 @@ object LightDiagnosticRecorder {
         }
     }
 
+    fun prepareShareFile(context: Context): Result<File> {
+        val appContext = context.applicationContext
+        return try {
+            val srcFile = getLogFile(appContext)
+            fileExecutor.submit {}.get()
+            if (!srcFile.exists() || srcFile.length() == 0L) {
+                return Result.failure(IllegalStateException("Paylaşılacak log henüz yok."))
+            }
+
+            val shareDir = File(appContext.cacheDir, "diag_exports").apply {
+                if (!exists()) mkdirs()
+            }
+            shareDir.listFiles()?.forEach { oldFile ->
+                if (oldFile.isFile && oldFile.name.endsWith(".txt")) {
+                    oldFile.delete()
+                }
+            }
+
+            val timestamp = synchronized(exportDateFormat) { exportDateFormat.format(Date()) }
+            val outFile = File(shareDir, "astraj_light_diag_$timestamp.txt")
+            srcFile.copyTo(outFile, overwrite = true)
+            Result.success(outFile)
+        } catch (t: Throwable) {
+            Result.failure(t)
+        }
+    }
+
     fun clear(context: Context) {
         val appContext = context.applicationContext
         synchronized(lock) {

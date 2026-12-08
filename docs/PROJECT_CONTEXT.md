@@ -33,10 +33,9 @@ Astra J Drive (`com.astraj.launcher`) is an Android automotive home launcher bui
 
 ## Session Handoff
 - **Completed this session:**
-  - Added `DEBUG` badge and debug update channel indicators in `ThemeSettingsSheet` (`RootSettingsView` header, update card, and `UpdatesSettingsView`).
-  - Updated `app/build.gradle.kts` so `debug` builds also sign with `releaseConfig` when release keystore credentials exist (e.g., on CI).
+  - Added `PAYLAŞ / DRIVE` share button to `LightDiagnosticActivity`, `prepareShareFile()` in `LightDiagnosticRecorder`, and `diag_exports/` cache path in `file_paths.xml`.
 - **Remaining/incomplete work:**
-  - Commit and push changes to `origin/main` (and bump/tag a new release if desired) when requested.
+  - Commit, bump version (`1.0.1` / `versionCode = 2`), and push + tag if user wants to publish this update to GitHub Releases.
 - **Current implementation status:** Compiles and passes unit tests; both release and debug APKs build cleanly.
 - **Known errors or blockers:** None.
 - **Exact next recommended step:** Commit and push when ready, then bump `versionCode`/`versionName` and tag `v1.0.1` to test the in-app debug/release update flow.
