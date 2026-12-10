@@ -3,21 +3,29 @@ package com.astraj.launcher.service
 import android.content.Context
 import android.provider.Settings
 import android.util.Log
+import java.lang.reflect.Modifier
 
 /**
  * Controls Topway hardware backlight brightness via reflection on `android.tw.john.TWUtil`.
- * Verified from head unit logs: `what = 0x0204, arg1 = 1, arg2 = level (0..7)`.
+ * Verified from head unit logs:
+ * - `what = 0x0204, arg1 = 0 (day) or 1 (night), arg2 = level (0..10)`
  */
 object TopwayBrightnessController {
 
     private const val TAG = "TopwayBrightness"
     private const val WHAT_BRIGHTNESS = 0x0204
-    private const val ARG1_SET_BRIGHTNESS = 1
+    private const val ARG1_SET_DAY_BRIGHTNESS = 0
+    private const val ARG1_SET_NIGHT_BRIGHTNESS = 1
     const val MIN_LEVEL = 0
-    const val MAX_LEVEL = 7
+    const val MAX_LEVEL = 10
 
-    fun setBrightnessLevel(context: Context, level: Int): Result<Int> {
+    fun setBrightnessLevel(
+        context: Context,
+        level: Int,
+        isNightMode: Boolean = true
+    ): Result<Int> {
         val clamped = level.coerceIn(MIN_LEVEL, MAX_LEVEL)
+        val arg1 = if (isNightMode) ARG1_SET_NIGHT_BRIGHTNESS else ARG1_SET_DAY_BRIGHTNESS
         val appContext = context.applicationContext
 
         val cls = try {
@@ -49,7 +57,7 @@ object TopwayBrightnessController {
                         it.parameterTypes[2] == Int::class.javaPrimitiveType
                 } ?: return Result.failure(IllegalStateException("TWUtil.write(int, int, int) bulunamadi"))
 
-                writeMethod.invoke(util, WHAT_BRIGHTNESS, ARG1_SET_BRIGHTNESS, clamped)
+                writeMethod.invoke(util, WHAT_BRIGHTNESS, arg1, clamped)
             } finally {
                 try {
                     val stopMethod = cls.methods.firstOrNull {
@@ -83,7 +91,7 @@ object TopwayBrightnessController {
 
             Result.success(clamped)
         } catch (t: Throwable) {
-            Log.w(TAG, "setBrightnessLevel($clamped) failed", t)
+            Log.w(TAG, "setBrightnessLevel($clamped, isNight=$isNightMode) failed", t)
             Result.failure(t)
         }
     }
@@ -99,5 +107,45 @@ object TopwayBrightnessController {
         val p1 = readInt("brightseekbar_progress1")
         val p2 = readInt("brightseekbar_progress2")
         return "bright0=$p0, bright1=$p1, bright2=$p2"
+    }
+
+    /**
+     * Read-only reflection dump of `android.tw.john.TWUtil` static constants and declared methods.
+     */
+    fun dumpTwUtilApi(): List<String> {
+        val cls = try {
+            Class.forName("android.tw.john.TWUtil")
+        } catch (_: ClassNotFoundException) {
+            return listOf("TWUtil sinifi bulunamadi (emulator veya desteklenmeyen cihaz)")
+        } catch (t: Throwable) {
+            return listOf("TWUtil yukleme hatasi: ${t.javaClass.simpleName}: ${t.message}")
+        }
+
+        val lines = mutableListOf<String>()
+        cls.declaredFields
+            .filter { Modifier.isStatic(it.modifiers) }
+            .sortedBy { it.name }
+            .forEach { field ->
+                val valueStr = try {
+                    field.isAccessible = true
+                    when (val raw = field.get(null)) {
+                        is Int -> "$raw (0x${Integer.toHexString(raw)})"
+                        is Short -> "$raw (0x${Integer.toHexString(raw.toInt() and 0xFFFF)})"
+                        else -> raw?.toString() ?: "null"
+                    }
+                } catch (t: Throwable) {
+                    "err:${t.javaClass.simpleName}"
+                }
+                lines.add("CONST ${field.type.simpleName} ${field.name} = $valueStr")
+            }
+
+        cls.declaredMethods
+            .sortedBy { it.name }
+            .forEach { method ->
+                val params = method.parameterTypes.joinToString(", ") { it.simpleName }
+                lines.add("METHOD ${method.returnType.simpleName} ${method.name}($params)")
+            }
+
+        return lines
     }
 }

@@ -1,5 +1,16 @@
 # Changelog
 
+### [2026-12-10] - Diagnostic Phase 1: Day/Night Capture, TWUtil Dump & 0..10 Scale
+
+**Summary:** Updated `TopwayBrightnessController` to use the confirmed `0..10` Topway brightness scale (`arg1 = 0` day / `1` night) and added `dumpTwUtilApi()`. Upgraded `LightDiagnosticRecorder` and `LightDiagnosticActivity` with Settings diffing (`SYS DIFF`/`GLOBAL DIFF`), `Settings.Secure` observer, expanded logcat match keywords, and a `ARAÇ AYARLARI AÇ` shortcut to capture Day/Night/Auto mode toggles.
+**Modified files:**
+- `app/src/main/java/com/astraj/launcher/service/TopwayBrightnessController.kt`
+- `app/src/main/java/com/astraj/launcher/diagnostic/LightDiagnosticRecorder.kt`
+- `app/src/main/java/com/astraj/launcher/diagnostic/LightDiagnosticActivity.kt`
+**Tests:**
+- `gradlew.bat testDebugUnitTest`: PASSED (`TopwayParserTest`: 3/3, `VersionComparatorTest`: 4/4).
+- `gradlew.bat assembleDebug assembleRelease`: PASSED.
+
 ### [2026-12-08] - Topway Hardware Brightness Control (TWUtil 0x0204)
 
 **Summary:** Implemented `TopwayBrightnessController` using `android.tw.john.TWUtil` (`what = 0x0204, arg1 = 1, arg2 = 0..7`) discovered from head unit diagnostic logs, and wired it into `LightDiagnosticRecorder` and `LightDiagnosticActivity`.

@@ -249,17 +249,17 @@ private fun LightDiagnosticScreen(onClose: () -> Unit) {
                         letterSpacing = 0.8.sp
                     )
                     Text(
-                        text = "1. KAYDI BAŞLAT'a bas",
+                        text = "1. SİSTEM TARAMASI + KAYDI BAŞLAT'a bas",
                         color = OpelTextPrimary,
                         fontSize = 11.sp
                     )
                     Text(
-                        text = "2. Far anahtarını: AUTO Kapat (sola çevir-bırak) → 2 sn → AUTO Aç → 1. Kademe → 2. Kademe → 0 (geçişlerde İŞARET KOY'a basabilirsin)",
+                        text = "2. ARAÇ AYARLARI AÇ → Ekran modunu Otomatik → Hep Gündüz → Hep Gece → Otomatik değiştir",
                         color = OpelTextPrimary,
                         fontSize = 11.sp
                     )
                     Text(
-                        text = "3. KAYDI DURDUR → DOWNLOAD'A KAYDET veya PAYLAŞ / DRIVE",
+                        text = "3. Geri dön → KAYDI DURDUR → PAYLAŞ / DRIVE",
                         color = OpelTextPrimary,
                         fontSize = 11.sp
                     )
@@ -336,6 +336,35 @@ private fun LightDiagnosticScreen(onClose: () -> Unit) {
                     }
                 }
 
+                // Car Settings Shortcut (to toggle Day / Night / Auto while recording)
+                Button(
+                    onClick = {
+                        val pm = context.packageManager
+                        val carSettingsIntent = pm.getLaunchIntentForPackage("com.dofun.carsetting")
+                            ?.apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+                            ?: Intent(Settings.ACTION_SETTINGS).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                        try {
+                            context.startActivity(carSettingsIntent)
+                        } catch (e: Exception) {
+                            statusBanner = false to "Araç ayarları açılamadı: ${e.message ?: "hata"}"
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(38.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF1A237E),
+                        contentColor = Color(0xFF9FA8DA)
+                    ),
+                    border = BorderStroke(1.dp, Color(0xFF5C6BC0)),
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp)
+                ) {
+                    Text(text = "ARAÇ AYARLARI AÇ", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+
                 // Brightness Test Card
                 Column(
                     modifier = Modifier
@@ -386,7 +415,7 @@ private fun LightDiagnosticScreen(onClose: () -> Unit) {
                     ) {
                         Button(
                             onClick = {
-                                LightDiagnosticRecorder.testSetBrightness(context, 7)
+                                LightDiagnosticRecorder.testSetBrightness(context, 10, isNightMode = true)
                             },
                             modifier = Modifier
                                 .weight(1f)
@@ -399,12 +428,12 @@ private fun LightDiagnosticScreen(onClose: () -> Unit) {
                             shape = RoundedCornerShape(8.dp),
                             contentPadding = PaddingValues(horizontal = 6.dp)
                         ) {
-                            Text(text = "PARLAKLIK %100 (7)", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(text = "PARLAKLIK 10", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
 
                         Button(
                             onClick = {
-                                LightDiagnosticRecorder.testSetBrightness(context, 1)
+                                LightDiagnosticRecorder.testSetBrightness(context, 1, isNightMode = true)
                             },
                             modifier = Modifier
                                 .weight(1f)
@@ -417,7 +446,7 @@ private fun LightDiagnosticScreen(onClose: () -> Unit) {
                             shape = RoundedCornerShape(8.dp),
                             contentPadding = PaddingValues(horizontal = 6.dp)
                         ) {
-                            Text(text = "PARLAKLIK %20 (1)", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(text = "PARLAKLIK 1", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

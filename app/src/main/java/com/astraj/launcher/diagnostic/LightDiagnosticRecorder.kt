@@ -66,14 +66,17 @@ object LightDiagnosticRecorder {
     private var logcatProcess: Process? = null
     private var systemObserver: ContentObserver? = null
     private var globalObserver: ContentObserver? = null
+    private var secureObserver: ContentObserver? = null
     private var initialProps: Map<String, String> = emptyMap()
+    private var initialSystemSettings: Map<String, String> = emptyMap()
+    private var initialGlobalSettings: Map<String, String> = emptyMap()
 
     private val ignorePattern = Pattern.compile(
         "(LightDiag|TopwayBtWatcher|OpenGLRenderer|SurfaceFlinger|libEGL|BufferQueue|BLASTBufferQueue|ViewRootImpl|InsetsController|InputMethodManager|Choreographer|ImeTracker)"
     )
 
     private val matchPattern = Pattern.compile(
-        "(?i)(can|mcu|ill|light|lamp|bright|back|dim|twutil|twservice|carinf|carservice|com\\.tw|serial|uart|powermanager|displaypower|night|day|headlight|gmlan|opel|0x[0-9a-f]{2,}|broadcast|keyevent|backlight)"
+        "(?i)(can|mcu|ill|light|lamp|bright|back|dim|twutil|twservice|carinf|carservice|com\\.tw|serial|uart|powermanager|displaypower|night|day|headlight|gmlan|opel|0x[0-9a-f]{2,}|broadcast|keyevent|backlight|dofun|illumin|mode|theme|auto|setting|brightseekbar|carsetting)"
     )
 
     private fun getLogFile(context: Context): File {
@@ -132,7 +135,12 @@ object LightDiagnosticRecorder {
 
         logcatJob = scope.launch {
             initialProps = readPropsMap()
-            logLine(appContext, "[SNAPSHOT] getprop yuklendi (${initialProps.size} ozellik)")
+            initialSystemSettings = readSettingsMap(appContext, Settings.System.CONTENT_URI)
+            initialGlobalSettings = readSettingsMap(appContext, Settings.Global.CONTENT_URI)
+            logLine(
+                appContext,
+                "[SNAPSHOT] getprop=${initialProps.size}, sys=${initialSystemSettings.size}, global=${initialGlobalSettings.size}"
+            )
 
             try {
                 Runtime.getRuntime().exec(arrayOf("logcat", "-c")).waitFor()
@@ -208,6 +216,12 @@ object LightDiagnosticRecorder {
                 logLine(appContext, "[PROP DIFF] Degisen system property bulunamadi.")
             }
 
+            val endSystem = readSettingsMap(appContext, Settings.System.CONTENT_URI)
+            logSettingsDiff(appContext, "SYS DIFF", initialSystemSettings, endSystem)
+
+            val endGlobal = readSettingsMap(appContext, Settings.Global.CONTENT_URI)
+            logSettingsDiff(appContext, "GLOBAL DIFF", initialGlobalSettings, endGlobal)
+
             logLine(appContext, "[SON DURUM] ${readBrightnessSnapshot(appContext)}")
             logLine(appContext, "[SON DURUM] ${readBacklightSnapshot()}")
             logLine(
@@ -277,26 +291,37 @@ object LightDiagnosticRecorder {
                 logLine(appContext, "[SCAN PROP] Eslesen property yok.")
             }
 
+            // 5. TWUtil reflection dump
+            val twUtilLines = TopwayBrightnessController.dumpTwUtilApi()
+            for (twLine in twUtilLines) {
+                logLine(appContext, "[SCAN TWUTIL] $twLine")
+            }
+
             logLine(appContext, "--- [SISTEM TARAMASI BITTI] ---")
         }
     }
 
-    fun testSetBrightness(context: Context, targetLevel: Int): Boolean {
+    fun testSetBrightness(
+        context: Context,
+        targetLevel: Int,
+        isNightMode: Boolean = true
+    ): Boolean {
         val appContext = context.applicationContext
         val clamped = targetLevel.coerceIn(
             TopwayBrightnessController.MIN_LEVEL,
             TopwayBrightnessController.MAX_LEVEL
         )
+        val arg1 = if (isNightMode) 1 else 0
 
         scope.launch {
             val beforeSys = readBrightnessSnapshot(appContext)
             val beforeTw = TopwayBrightnessController.readBrightnessLevelsSnapshot(appContext)
-            logLine(appContext, "[TEST] TWUtil parlaklik -> $clamped ONCE: $beforeTw | $beforeSys")
+            logLine(appContext, "[TEST] TWUtil parlaklik -> $clamped (night=$isNightMode) ONCE: $beforeTw | $beforeSys")
 
-            val res = TopwayBrightnessController.setBrightnessLevel(appContext, clamped)
+            val res = TopwayBrightnessController.setBrightnessLevel(appContext, clamped, isNightMode)
             res.fold(
                 onSuccess = { lvl ->
-                    logLine(appContext, "[TEST] TWUtil write(0x0204, 1, $lvl) OK")
+                    logLine(appContext, "[TEST] TWUtil write(0x0204, $arg1, $lvl) OK")
                 },
                 onFailure = { err ->
                     logLine(appContext, "[TEST HATA] TWUtil parlaklik basarisiz: ${err.message}")
@@ -432,11 +457,25 @@ object LightDiagnosticRecorder {
             }
         }
 
+        val secObs = object : ContentObserver(mainHandler) {
+            override fun onChange(selfChange: Boolean, uri: Uri?) {
+                val key = uri?.lastPathSegment ?: return
+                val value = try {
+                    Settings.Secure.getString(appContext.contentResolver, key)
+                } catch (_: Exception) {
+                    "?"
+                }
+                logLine(appContext, "[SETTING] Secure $key = $value")
+            }
+        }
+
         try {
             appContext.contentResolver.registerContentObserver(Settings.System.CONTENT_URI, true, sysObs)
             appContext.contentResolver.registerContentObserver(Settings.Global.CONTENT_URI, true, globObs)
+            appContext.contentResolver.registerContentObserver(Settings.Secure.CONTENT_URI, true, secObs)
             systemObserver = sysObs
             globalObserver = globObs
+            secureObserver = secObs
         } catch (e: Exception) {
             logLine(appContext, "[HATA] Settings observer kaydi basarisiz: ${e.message}")
         }
@@ -458,6 +497,59 @@ object LightDiagnosticRecorder {
             }
         }
         globalObserver = null
+
+        secureObserver?.let {
+            try {
+                appContext.contentResolver.unregisterContentObserver(it)
+            } catch (_: Exception) {
+            }
+        }
+        secureObserver = null
+    }
+
+    private fun readSettingsMap(appContext: Context, uri: Uri): Map<String, String> {
+        val map = linkedMapOf<String, String>()
+        try {
+            appContext.contentResolver.query(uri, arrayOf("name", "value"), null, null, null)?.use { cursor ->
+                val nameIdx = cursor.getColumnIndex("name")
+                val valIdx = cursor.getColumnIndex("value")
+                while (cursor.moveToNext()) {
+                    val name = if (nameIdx >= 0) cursor.getString(nameIdx) else null
+                    if (!name.isNullOrBlank()) {
+                        val value = if (valIdx >= 0) cursor.getString(valIdx) ?: "null" else "null"
+                        map[name] = value
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            logLine(appContext, "[HATA] Settings okuma ($uri): ${e.message}")
+        }
+        return map
+    }
+
+    private fun logSettingsDiff(
+        appContext: Context,
+        tag: String,
+        before: Map<String, String>,
+        after: Map<String, String>
+    ) {
+        var diffs = 0
+        for ((k, newVal) in after) {
+            val oldVal = before[k]
+            if (oldVal != newVal) {
+                diffs++
+                logLine(appContext, "[$tag] $k: ${oldVal ?: "<yok>"} -> $newVal")
+            }
+        }
+        for ((k, oldVal) in before) {
+            if (!after.containsKey(k)) {
+                diffs++
+                logLine(appContext, "[$tag] $k: $oldVal -> <silindi>")
+            }
+        }
+        if (diffs == 0) {
+            logLine(appContext, "[$tag] Degisen ayar bulunamadi.")
+        }
     }
 
     private fun startBacklightPolling(appContext: Context) {

@@ -33,10 +33,11 @@ Astra J Drive (`com.astraj.launcher`) is an Android automotive home launcher bui
 
 ## Session Handoff
 - **Completed this session:**
-  - Implemented `TopwayBrightnessController` (`TWUtil.write(0x0204, 1, 0..7)`) and wired the diagnostic screen's brightness test buttons (`%100 (7)` and `%20 (1)`).
-  - Bumped version to `1.0.2` (`versionCode = 3`) and published tag `v1.0.2`.
+  - Updated `TopwayBrightnessController` to `0..10` scale (`arg1 = 0` day / `1` night) and added read-only `dumpTwUtilApi()`.
+  - Upgraded `LightDiagnosticRecorder` (`SYS DIFF`, `GLOBAL DIFF`, `Secure` observer, `TWUtil` dump in system scan) and added `ARAÇ AYARLARI AÇ` + `PARLAKLIK 10` / `PARLAKLIK 1` buttons in `LightDiagnosticActivity`.
+  - Bumped version to `1.0.3` (`versionCode = 4`) and published tag `v1.0.3`.
 - **Remaining/incomplete work:**
-  - User will update to `v1.0.2` in the car, verify hardware brightness buttons (`0x0204`), and capture AUTO-off headlight transition if needed so auto-brightness restore can be hooked up.
+  - User will update to `v1.0.3` in the car and capture the Day/Night/Auto toggle log via `ARAÇ AYARLARI AÇ`.
 - **Current implementation status:** Compiles and passes unit tests; both release and debug APKs build cleanly.
 - **Known errors or blockers:** None.
 - **Exact next recommended step:** Commit and push when ready, then bump `versionCode`/`versionName` and tag `v1.0.1` to test the in-app debug/release update flow.

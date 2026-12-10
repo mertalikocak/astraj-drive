@@ -14,8 +14,8 @@ android {
         applicationId = "com.astraj.launcher"
         minSdk = 26
         targetSdk = 33 // Android 13 on FOR-X XA-467
-        versionCode = 3
-        versionName = "1.0.2"
+        versionCode = 4
+        versionName = "1.0.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
