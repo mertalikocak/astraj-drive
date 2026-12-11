@@ -230,6 +230,13 @@ class MainViewModel(
         _isCenterSelectorVisible.value = false
     }
 
+    fun returnToHome() {
+        _editingSlot.value = null
+        _isThemeSettingsVisible.value = false
+        _isAppDrawerVisible.value = false
+        _isCenterSelectorVisible.value = false
+    }
+
     fun updateLauncherSettings(settings: LauncherSettings) {
         _launcherSettings.value = settings
         appRepository.saveLauncherSettings(settings)

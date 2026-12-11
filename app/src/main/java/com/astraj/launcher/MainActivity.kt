@@ -1,5 +1,6 @@
 package com.astraj.launcher
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -57,6 +58,8 @@ class MainActivity : ComponentActivity() {
             override fun handleOnBackPressed() {
                 if (viewModel.editingSlot.value != null) {
                     viewModel.closeSlotEditor()
+                } else if (viewModel.isCenterSelectorVisible.value) {
+                    viewModel.closeCenterSelector()
                 } else if (viewModel.isThemeSettingsVisible.value) {
                     viewModel.closeThemeSettings()
                 } else if (viewModel.isAppDrawerVisible.value) {
@@ -76,6 +79,14 @@ class MainActivity : ComponentActivity() {
                     // ignore
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (::viewModel.isInitialized) {
+            viewModel.returnToHome()
         }
     }
 

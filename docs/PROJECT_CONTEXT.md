@@ -33,11 +33,9 @@ Astra J Drive (`com.astraj.launcher`) is an Android automotive home launcher bui
 
 ## Session Handoff
 - **Completed this session:**
-  - Updated `TopwayBrightnessController` to `0..10` scale (`arg1 = 0` day / `1` night) and added read-only `dumpTwUtilApi()`.
-  - Upgraded `LightDiagnosticRecorder` (`SYS DIFF`, `GLOBAL DIFF`, `Secure` observer, `TWUtil` dump in system scan) and added `ARAÇ AYARLARI AÇ` + `PARLAKLIK 10` / `PARLAKLIK 1` buttons in `LightDiagnosticActivity`.
-  - Bumped version to `1.0.3` (`versionCode = 4`) and published tag `v1.0.3`.
+  - Overrode `MainActivity.onNewIntent` and added `MainViewModel.returnToHome()` so pressing the Home button closes open overlays and returns to the home screen.
 - **Remaining/incomplete work:**
-  - User will update to `v1.0.3` in the car and capture the Day/Night/Auto toggle log via `ARAÇ AYARLARI AÇ`.
+  - Commit, push `main`, and update `v1.0.3` (or bump to `v1.0.4`) on GitHub when user confirms.
 - **Current implementation status:** Compiles and passes unit tests; both release and debug APKs build cleanly.
 - **Known errors or blockers:** None.
 - **Exact next recommended step:** Commit and push when ready, then bump `versionCode`/`versionName` and tag `v1.0.1` to test the in-app debug/release update flow.

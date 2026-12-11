@@ -1,5 +1,15 @@
 # Changelog
 
+### [2026-12-11] - Home Button Always Returns to Home Screen
+
+**Summary:** Overrode `MainActivity.onNewIntent` and added `MainViewModel.returnToHome()` so pressing the system Home button closes any open overlay (Settings, App Drawer, Shortcut Editor, Center Display Selector) and returns to the launcher home screen. Also added `isCenterSelectorVisible` handling to hardware Back.
+**Modified files:**
+- `app/src/main/java/com/astraj/launcher/ui/main/MainViewModel.kt`
+- `app/src/main/java/com/astraj/launcher/MainActivity.kt`
+**Tests:**
+- `gradlew.bat testDebugUnitTest`: PASSED (`TopwayParserTest`: 3/3, `VersionComparatorTest`: 4/4).
+- `gradlew.bat assembleDebug`: PASSED.
+
 ### [2026-12-10] - Diagnostic Phase 1: Day/Night Capture, TWUtil Dump & 0..10 Scale
 
 **Summary:** Updated `TopwayBrightnessController` to use the confirmed `0..10` Topway brightness scale (`arg1 = 0` day / `1` night) and added `dumpTwUtilApi()`. Upgraded `LightDiagnosticRecorder` and `LightDiagnosticActivity` with Settings diffing (`SYS DIFF`/`GLOBAL DIFF`), `Settings.Secure` observer, expanded logcat match keywords, and a `ARAÇ AYARLARI AÇ` shortcut to capture Day/Night/Auto mode toggles.
