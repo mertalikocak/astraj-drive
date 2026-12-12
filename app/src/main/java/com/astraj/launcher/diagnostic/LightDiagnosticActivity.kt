@@ -480,6 +480,24 @@ private fun LightDiagnosticScreen(onClose: () -> Unit) {
                             }
                         }
                     }
+
+                    Button(
+                        onClick = {
+                            LightDiagnosticRecorder.testProbeScreenMode(context)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(36.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF4E3400),
+                            contentColor = Color(0xFFFFD54F)
+                        ),
+                        border = BorderStroke(1.dp, Color(0xFFFFB300)),
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp)
+                    ) {
+                        Text(text = "MOD PROBE (GÜNDÜZ BUL)", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
 
                 // Export & Clear Row

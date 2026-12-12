@@ -3,6 +3,7 @@ package com.astraj.launcher.service
 import android.content.Context
 import android.provider.Settings
 import android.util.Log
+import kotlinx.coroutines.delay
 import java.lang.reflect.Modifier
 
 enum class ScreenDisplayMode(val code: Int) {
@@ -115,6 +116,91 @@ object TopwayBrightnessController {
                 } ?: return Result.failure(IllegalStateException("TWUtil.write(int, int, int) bulunamadi"))
 
                 writeMethod.invoke(util, what, arg1, arg2)
+            } finally {
+                try {
+                    val stopMethod = cls.methods.firstOrNull {
+                        it.name == "stop" && it.parameterTypes.isEmpty()
+                    }
+                    stopMethod?.invoke(util)
+                } catch (t: Throwable) {
+                    Log.w(TAG, "stop() failed: ${t.message}")
+                }
+                try {
+                    val closeMethod = cls.methods.firstOrNull {
+                        it.name == "close" && it.parameterTypes.isEmpty()
+                    }
+                    closeMethod?.invoke(util)
+                } catch (t: Throwable) {
+                    Log.w(TAG, "close() failed: ${t.message}")
+                }
+            }
+            Result.success(Unit)
+        } catch (t: Throwable) {
+            Result.failure(t)
+        }
+    }
+
+    suspend fun probeScreenDisplayModeDay(onLog: (String) -> Unit): Result<Unit> {
+        val cls = try {
+            Class.forName("android.tw.john.TWUtil")
+        } catch (e: ClassNotFoundException) {
+            return Result.failure(IllegalStateException("TWUtil sinifi bulunamadi (emulator?)"))
+        }
+
+        return try {
+            val util = cls.getConstructor().newInstance()
+            try {
+                val openMethod = cls.methods.firstOrNull {
+                    it.name == "open" &&
+                        it.parameterTypes.size == 1 &&
+                        it.parameterTypes[0] == ShortArray::class.java
+                }
+                openMethod?.invoke(
+                    util,
+                    shortArrayOf(WHAT_SCREEN_DISPLAY_MODE.toShort(), WHAT_BRIGHTNESS.toShort())
+                )
+
+                val startMethod = cls.methods.firstOrNull {
+                    it.name == "start" && it.parameterTypes.isEmpty()
+                }
+                startMethod?.invoke(util)
+
+                delay(400)
+
+                val write2 = cls.methods.firstOrNull {
+                    it.name == "write" &&
+                        it.parameterTypes.size == 2 &&
+                        it.parameterTypes[0] == Int::class.javaPrimitiveType &&
+                        it.parameterTypes[1] == Int::class.javaPrimitiveType
+                }
+                val write3 = cls.methods.firstOrNull {
+                    it.name == "write" &&
+                        it.parameterTypes.size == 3 &&
+                        it.parameterTypes[0] == Int::class.javaPrimitiveType &&
+                        it.parameterTypes[1] == Int::class.javaPrimitiveType &&
+                        it.parameterTypes[2] == Int::class.javaPrimitiveType
+                } ?: return Result.failure(IllegalStateException("TWUtil.write(int, int, int) bulunamadi"))
+
+                onLog("[PROBE 1/8] write(0x0102, 1)")
+                write2?.invoke(util, WHAT_SCREEN_DISPLAY_MODE, 1)
+                delay(650)
+
+                val probes = listOf(
+                    Triple(WHAT_SCREEN_DISPLAY_MODE, 1, 0),
+                    Triple(WHAT_SCREEN_DISPLAY_MODE, 0, 1),
+                    Triple(WHAT_SCREEN_DISPLAY_MODE, 1, 1),
+                    Triple(WHAT_SCREEN_DISPLAY_MODE, 2, 1),
+                    Triple(WHAT_SCREEN_DISPLAY_MODE, 0xFF, 1),
+                    Triple(WHAT_BRIGHTNESS, 2, 1),
+                    Triple(WHAT_BRIGHTNESS, 3, 1)
+                )
+                probes.forEachIndexed { index, (what, arg1, arg2) ->
+                    val whatHex = "0x%04X".format(what)
+                    val arg1Hex = if (arg1 == 0xFF) "0xFF" else arg1.toString()
+                    onLog("[PROBE ${index + 2}/8] write($whatHex, $arg1Hex, $arg2)")
+                    write3.invoke(util, what, arg1, arg2)
+                    delay(650)
+                }
             } finally {
                 try {
                     val stopMethod = cls.methods.firstOrNull {

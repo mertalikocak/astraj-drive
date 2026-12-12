@@ -1,5 +1,16 @@
 # Changelog
 
+### [2026-12-12] - MOD PROBE Diagnostic for Topway Display Mode (v1.0.5)
+
+**Summary:** Added `TopwayBrightnessController.probeScreenDisplayModeDay(...)` and a `MOD PROBE (GÜNDÜZ BUL)` button in `LightDiagnosticActivity` to sequentially test 8 candidate `TWUtil.write` parameter formats for switching Topway into Always Day (`0x0102` / `0x0204`) and capture the MCU response in logs.
+**Modified files:**
+- `app/build.gradle.kts` (`versionCode = 6`, `versionName = "1.0.5"`)
+- `app/src/main/java/com/astraj/launcher/service/TopwayBrightnessController.kt`
+- `app/src/main/java/com/astraj/launcher/diagnostic/LightDiagnosticRecorder.kt`
+- `app/src/main/java/com/astraj/launcher/diagnostic/LightDiagnosticActivity.kt`
+**Tests:**
+- `gradlew.bat --no-daemon --console=plain testDebugUnitTest assembleDebug`: PASSED (`TopwayParserTest`: 3/3, `VersionComparatorTest`: 4/4).
+
 ### [2026-12-12] - 1-Tap Screen Display Mode Toggle (Auto / Always Day via TWUtil 0x0102)
 
 **Summary:** Implemented 1-tap switching between Topway `AUTO` (`0`) and `ALWAYS_DAY` (`1`) display modes using the verified `TWUtil` `0x0102` MCU command (`what = 0x0102, arg1 = brightness, arg2 = mode`). Placed a top-right corner toggle pill (`ScreenModeToggleButton`) on both Sport and Classic home screens and added `OTO` / `GÜNDÜZ` / `GECE` verification buttons to `LightDiagnosticActivity`.
