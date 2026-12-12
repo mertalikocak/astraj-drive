@@ -28,19 +28,20 @@ Astra J Drive (`com.astraj.launcher`) is an Android automotive home launcher bui
 - CI Release: Push a Git tag matching `v*` (e.g., `v1.0.0`) or run `workflow_dispatch` on GitHub Actions.
 
 ## Current Development Status
-- GitHub Releases workflow (`v1.0.5` published with both release and debug APKs) and in-app GitHub updater implemented and verified.
+- GitHub Releases workflow (`v1.0.6` published with both release and debug APKs) and in-app GitHub updater implemented and verified.
 - Debug builds display `DEBUG` indicators in Settings and sign with the release keystore in CI so debug updates install in-place without signature conflicts.
-- Topway MCU screen mode toggle (`0x0102`: Auto ↔ Always Day) added to home screens (`v1.0.4`); `MOD PROBE (GÜNDÜZ BUL)` diagnostic sweep added in `v1.0.5` after head-unit logs showed `write(0x0102, 10, 1)` did not flip mode.
+- Topway MCU screen mode toggle (`0x0102`, `arg1 = 1`, `arg2 = 0/1/2` for Auto/Always Day/Always Night) verified via `MOD PROBE` logs and fixed in `TopwayBrightnessController`.
 
 ## Session Handoff
 - **Completed this session:**
-  - Confirmed via head-unit log that `TWUtil.write(0x0102, 10, 1)` reached `twutil2` but returned `what=102 arg1=1 arg2=2` (Night Mode unchanged).
-  - Added `probeScreenDisplayModeDay(...)` in `TopwayBrightnessController` and wired `MOD PROBE (GÜNDÜZ BUL)` into `LightDiagnosticRecorder` / `LightDiagnosticActivity`.
-  - Bumped version to `1.0.5` (`versionCode = 6`), committed, tagged `v1.0.5`, and pushed to GitHub.
+  - Verified from `MOD PROBE` logcat that `PROBE 2/8` (`write(0x0102, 1, 0)`) selects Auto Mode and `PROBE 4/8` (`write(0x0102, 1, 1)`) switches the head unit to Always Day (`Illumin_IO 1`, `__Video_IlluminDet 0`, `arg1=a arg2=1`).
+  - Fixed `TopwayBrightnessController.setScreenDisplayMode` to send `write(0x0102, 1, mode.code)`.
+  - Removed temporary `probeScreenDisplayModeDay` / `testProbeScreenMode` / `MOD PROBE` button and verified `testDebugUnitTest assembleDebug assembleRelease`.
+  - Bumped version to `1.0.6` (`versionCode = 7`), committed, tagged `v1.0.6`, and pushed to GitHub.
 - **Remaining/incomplete work:**
-  - Run `MOD PROBE (GÜNDÜZ BUL)` on the car head unit and inspect the captured `twutil2` log to identify the exact Always Day `TWUtil.write` arguments, then update `setScreenDisplayMode(...)`.
-- **Current implementation status:** Compiles cleanly and passes unit tests (`TopwayParserTest`: 3/3, `VersionComparatorTest`: 4/4); pushed as `v1.0.5`.
-- **Known errors or blockers:** `TWUtil.write(0x0102, 10, 1)` does not switch Topway out of Night Mode; `MOD PROBE` will pinpoint the working argument format.
-- **Exact next recommended step:** Update to `v1.0.5` on the head unit, run `KAYDI BAŞLAT` → `MOD PROBE (GÜNDÜZ BUL)` → `KAYDI DURDUR` → `PAYLAŞ / DRIVE`, and update `TopwayBrightnessController.setScreenDisplayMode` from the matching probe response.
-- **Important files to inspect when continuing:** `app/src/main/java/com/astraj/launcher/service/TopwayBrightnessController.kt`, `app/src/main/java/com/astraj/launcher/diagnostic/LightDiagnosticRecorder.kt`, `app/src/main/java/com/astraj/launcher/diagnostic/LightDiagnosticActivity.kt`.
-- **Tests still to be executed:** On-device `MOD PROBE` test in `LightDiagnosticActivity`.
+  - None in code; verify the 1-tap `OTO ↔ GÜNDÜZ` toggle directly on the car head unit with `v1.0.6`.
+- **Current implementation status:** Compiles cleanly, passes unit tests (`TopwayParserTest`: 3/3, `VersionComparatorTest`: 4/4), and pushed as `v1.0.6`.
+- **Known errors or blockers:** None.
+- **Exact next recommended step:** Update to `v1.0.6` via in-app updater on the head unit and verify 1-tap `OTO ↔ GÜNDÜZ` toggling.
+- **Important files to inspect when continuing:** `app/src/main/java/com/astraj/launcher/service/TopwayBrightnessController.kt`, `app/src/main/java/com/astraj/launcher/ui/components/ScreenModeToggleButton.kt`, `app/src/main/java/com/astraj/launcher/ui/main/MainScreen.kt`, `app/src/main/java/com/astraj/launcher/ui/main/MainViewModel.kt`.
+- **Tests still to be executed:** On-device test of the fixed 1-tap `OTO ↔ GÜNDÜZ` button in `v1.0.6`.

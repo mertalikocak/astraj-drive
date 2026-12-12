@@ -361,20 +361,6 @@ object LightDiagnosticRecorder {
         }
     }
 
-    fun testProbeScreenMode(context: Context) {
-        val appContext = context.applicationContext
-        scope.launch {
-            logLine(appContext, "--- [MOD PROBE BASLADI] ---")
-            val res = TopwayBrightnessController.probeScreenDisplayModeDay { msg ->
-                logLine(appContext, msg)
-            }
-            res.onFailure { err ->
-                logLine(appContext, "[PROBE HATA] ${err.message}")
-            }
-            logLine(appContext, "--- [MOD PROBE BITTI] ---")
-        }
-    }
-
     fun exportToDownloads(context: Context): Result<String> {
         val appContext = context.applicationContext
         return try {
