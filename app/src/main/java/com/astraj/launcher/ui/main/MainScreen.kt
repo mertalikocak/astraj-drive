@@ -65,6 +65,7 @@ import com.astraj.launcher.ui.components.CentralOpelLogo
 import com.astraj.launcher.ui.components.DigitalSpeedometer
 import com.astraj.launcher.ui.components.MinimalTopClock
 import com.astraj.launcher.ui.components.MusicRing
+import com.astraj.launcher.ui.components.ScreenModeToggleButton
 import com.astraj.launcher.ui.components.ShortcutAssignSheet
 import com.astraj.launcher.ui.components.SideNavMenu
 import com.astraj.launcher.ui.components.ThemeSettingsSheet
@@ -103,6 +104,7 @@ fun MainScreen(
     val leftMenuItems by viewModel.leftMenuItems.collectAsState()
     val rightMenuItems by viewModel.rightMenuItems.collectAsState()
     val updateState by viewModel.updateState.collectAsState()
+    val isAlwaysDayMode by viewModel.isAlwaysDayMode.collectAsState()
 
     LaunchedEffect(viewModel.userMessage) {
         viewModel.userMessage.collectLatest { message ->
@@ -141,6 +143,8 @@ fun MainScreen(
                         leftMenuItems = leftMenuItems,
                         rightMenuItems = rightMenuItems,
                         activeNavTab = activeNavTab,
+                        isAlwaysDayMode = isAlwaysDayMode,
+                        onToggleAlwaysDay = { viewModel.toggleAlwaysDayMode(context) },
                         viewModel = viewModel
                     )
                 }
@@ -153,6 +157,8 @@ fun MainScreen(
                         currentMediaArtist = currentMediaArtist,
                         leftMenuItems = leftMenuItems,
                         rightMenuItems = rightMenuItems,
+                        isAlwaysDayMode = isAlwaysDayMode,
+                        onToggleAlwaysDay = { viewModel.toggleAlwaysDayMode(context) },
                         viewModel = viewModel
                     )
                 }
@@ -296,6 +302,8 @@ private fun SportHomeContent(
     leftMenuItems: List<CockpitMenuItem>,
     rightMenuItems: List<CockpitMenuItem>,
     activeNavTab: AmgNavTab?,
+    isAlwaysDayMode: Boolean,
+    onToggleAlwaysDay: () -> Unit,
     viewModel: MainViewModel
 ) {
     val radioSlot = remember(leftMenuItems) {
@@ -364,6 +372,15 @@ private fun SportHomeContent(
                     .align(Alignment.CenterEnd)
                     .padding(end = 22.dp)
             )
+
+            ScreenModeToggleButton(
+                isAlwaysDay = isAlwaysDayMode,
+                appLanguage = launcherSettings.appLanguage,
+                onClick = onToggleAlwaysDay,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 14.dp, end = 22.dp)
+            )
         }
 
         // 2. BOTTOM NAVIGATION DOCK (465-600dp): 6 equally spaced touch targets with long-press customization
@@ -396,6 +413,8 @@ private fun ClassicCockpitHomeContent(
     currentMediaArtist: String,
     leftMenuItems: List<CockpitMenuItem>,
     rightMenuItems: List<CockpitMenuItem>,
+    isAlwaysDayMode: Boolean,
+    onToggleAlwaysDay: () -> Unit,
     viewModel: MainViewModel
 ) {
     val speedStatus by SpeedProvider.status.collectAsState()
@@ -539,10 +558,21 @@ private fun ClassicCockpitHomeContent(
                     end = launcherSettings.rightOffsetDp.dp
                 )
         ) {
-            MinimalTopClock(
-                fontFamily = currentFontFamily,
-                appLanguage = launcherSettings.appLanguage
-            )
+            Box(modifier = Modifier.fillMaxWidth()) {
+                MinimalTopClock(
+                    fontFamily = currentFontFamily,
+                    appLanguage = launcherSettings.appLanguage
+                )
+
+                ScreenModeToggleButton(
+                    isAlwaysDay = isAlwaysDayMode,
+                    appLanguage = launcherSettings.appLanguage,
+                    onClick = onToggleAlwaysDay,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(end = 22.dp)
+                )
+            }
 
             Box(
                 modifier = Modifier

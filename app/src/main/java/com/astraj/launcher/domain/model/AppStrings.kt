@@ -135,6 +135,19 @@ object AppStrings {
     // Toasts
     fun defaultsReset(lang: AppLanguage): String = if (lang == AppLanguage.TURKISH) "Ayarlar varsayılana sıfırlandı" else "Settings reset to defaults"
 
+    // Screen Display Mode Toggle
+    fun screenModeAutoShort(lang: AppLanguage): String =
+        if (lang == AppLanguage.TURKISH) "OTO" else "AUTO"
+    fun screenModeDayShort(lang: AppLanguage): String =
+        if (lang == AppLanguage.TURKISH) "GÜNDÜZ" else "DAY"
+    fun screenModeSwitchedToDay(lang: AppLanguage): String =
+        if (lang == AppLanguage.TURKISH) "Ekran modu: Hep Gündüz" else "Display mode: Always Day"
+    fun screenModeSwitchedToAuto(lang: AppLanguage): String =
+        if (lang == AppLanguage.TURKISH) "Ekran modu: Otomatik" else "Display mode: Auto"
+    fun screenModeFailed(lang: AppLanguage): String =
+        if (lang == AppLanguage.TURKISH) "Ekran modu değiştirilemedi (Topway MCU bulunamadı)"
+        else "Failed to change display mode (Topway MCU unavailable)"
+
     // App Updates
     fun debugBadge(lang: AppLanguage): String = "DEBUG"
     fun debugBuildLabel(lang: AppLanguage): String =

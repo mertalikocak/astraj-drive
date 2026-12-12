@@ -8,9 +8,12 @@ import androidx.lifecycle.viewModelScope
 import com.astraj.launcher.BuildConfig
 import com.astraj.launcher.domain.model.ActionType
 import com.astraj.launcher.domain.model.AppInfo
+import com.astraj.launcher.domain.model.AppStrings
 import com.astraj.launcher.domain.model.CockpitMenuItem
 import com.astraj.launcher.domain.model.LauncherSettings
 import com.astraj.launcher.domain.repository.AppRepository
+import com.astraj.launcher.service.ScreenDisplayMode
+import com.astraj.launcher.service.TopwayBrightnessController
 import com.astraj.launcher.update.AppUpdateManager
 import com.astraj.launcher.update.ReleaseInfo
 import com.astraj.launcher.update.UpdateError
@@ -60,6 +63,9 @@ class MainViewModel(
 
     private val _isCenterSelectorVisible = MutableStateFlow(false)
     val isCenterSelectorVisible: StateFlow<Boolean> = _isCenterSelectorVisible.asStateFlow()
+
+    private val _isAlwaysDayMode = MutableStateFlow(false)
+    val isAlwaysDayMode: StateFlow<Boolean> = _isAlwaysDayMode.asStateFlow()
 
     private val _launcherSettings = MutableStateFlow(LauncherSettings())
     val launcherSettings: StateFlow<LauncherSettings> = _launcherSettings.asStateFlow()
@@ -235,6 +241,26 @@ class MainViewModel(
         _isThemeSettingsVisible.value = false
         _isAppDrawerVisible.value = false
         _isCenterSelectorVisible.value = false
+    }
+
+    fun toggleAlwaysDayMode(context: Context) {
+        val targetAlwaysDay = !_isAlwaysDayMode.value
+        val targetMode = if (targetAlwaysDay) ScreenDisplayMode.ALWAYS_DAY else ScreenDisplayMode.AUTO
+        val appContext = context.applicationContext
+        val lang = _launcherSettings.value.appLanguage
+
+        viewModelScope.launch(Dispatchers.IO) {
+            val result = TopwayBrightnessController.setScreenDisplayMode(appContext, targetMode)
+            if (result.isSuccess) {
+                _isAlwaysDayMode.value = targetAlwaysDay
+                _userMessage.emit(
+                    if (targetAlwaysDay) AppStrings.screenModeSwitchedToDay(lang)
+                    else AppStrings.screenModeSwitchedToAuto(lang)
+                )
+            } else {
+                _userMessage.emit(AppStrings.screenModeFailed(lang))
+            }
+        }
     }
 
     fun updateLauncherSettings(settings: LauncherSettings) {

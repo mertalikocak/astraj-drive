@@ -1,5 +1,23 @@
 # Changelog
 
+### [2026-12-12] - 1-Tap Screen Display Mode Toggle (Auto / Always Day via TWUtil 0x0102)
+
+**Summary:** Implemented 1-tap switching between Topway `AUTO` (`0`) and `ALWAYS_DAY` (`1`) display modes using the verified `TWUtil` `0x0102` MCU command (`what = 0x0102, arg1 = brightness, arg2 = mode`). Placed a top-right corner toggle pill (`ScreenModeToggleButton`) on both Sport and Classic home screens and added `OTO` / `GÜNDÜZ` / `GECE` verification buttons to `LightDiagnosticActivity`.
+**Modified files:**
+- `app/src/main/java/com/astraj/launcher/service/TopwayBrightnessController.kt`
+- `app/src/main/java/com/astraj/launcher/domain/model/AppStrings.kt`
+- `app/src/main/java/com/astraj/launcher/ui/main/MainViewModel.kt`
+- `app/src/main/java/com/astraj/launcher/ui/components/ScreenModeToggleButton.kt` (new)
+- `app/src/main/java/com/astraj/launcher/ui/main/MainScreen.kt`
+- `app/src/main/java/com/astraj/launcher/diagnostic/LightDiagnosticRecorder.kt`
+- `app/src/main/java/com/astraj/launcher/diagnostic/LightDiagnosticActivity.kt`
+**Technical details:**
+- Refactored shared `android.tw.john.TWUtil` reflection invocation (`open`/`start`/`write`/`stop`/`close`) into `writeTwUtil(...)`.
+- `setScreenDisplayMode` reads `brightseekbar_progress1` (default `10`) for `AUTO`/`ALWAYS_DAY` and `brightseekbar_progress2` (default `1`) for `ALWAYS_NIGHT`.
+**Tests:**
+- `gradlew.bat --no-daemon --console=plain testDebugUnitTest`: PASSED (`TopwayParserTest`: 3/3, `VersionComparatorTest`: 4/4).
+- `gradlew.bat --no-daemon --console=plain assembleDebug assembleRelease`: PASSED.
+
 ### [2026-12-11] - Home Button Always Returns to Home Screen
 
 **Summary:** Overrode `MainActivity.onNewIntent` and added `MainViewModel.returnToHome()` so pressing the system Home button closes any open overlay (Settings, App Drawer, Shortcut Editor, Center Display Selector) and returns to the launcher home screen. Also added `isCenterSelectorVisible` handling to hardware Back.

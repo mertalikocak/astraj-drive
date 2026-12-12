@@ -28,16 +28,20 @@ Astra J Drive (`com.astraj.launcher`) is an Android automotive home launcher bui
 - CI Release: Push a Git tag matching `v*` (e.g., `v1.0.0`) or run `workflow_dispatch` on GitHub Actions.
 
 ## Current Development Status
-- GitHub Releases workflow (`v1.0.0` published with both release and debug APKs) and in-app GitHub updater implemented and verified.
+- GitHub Releases workflow (`v1.0.4` published with both release and debug APKs) and in-app GitHub updater implemented and verified.
 - Debug builds display `DEBUG` indicators in Settings and sign with the release keystore in CI so debug updates install in-place without signature conflicts.
+- Topway MCU screen mode toggle (`0x0102`: Auto ↔ Always Day) implemented in `TopwayBrightnessController` and exposed on both Classic and Sport home screens via `ScreenModeToggleButton`.
 
 ## Session Handoff
 - **Completed this session:**
-  - Overrode `MainActivity.onNewIntent` and added `MainViewModel.returnToHome()` so pressing the Home button closes open overlays and returns to the home screen.
+  - Implemented `ScreenDisplayMode` and `TopwayBrightnessController.setScreenDisplayMode(...)` (`TWUtil.write(0x0102, brightnessArg, mode.code)`), refactored shared `writeTwUtil(...)`.
+  - Added bilingual strings (`AppStrings`), `MainViewModel.isAlwaysDayMode` / `toggleAlwaysDayMode`, and `ScreenModeToggleButton` in the top-right corner of both Sport and Classic themes in `MainScreen`.
+  - Added `OTO` / `GÜNDÜZ` / `GECE` test buttons to `LightDiagnosticActivity` / `LightDiagnosticRecorder`.
+  - Bumped version to `1.0.4` (`versionCode = 5`), committed, tagged `v1.0.4`, and pushed to GitHub.
 - **Remaining/incomplete work:**
-  - Commit, push `main`, and update `v1.0.3` (or bump to `v1.0.4`) on GitHub when user confirms.
-- **Current implementation status:** Compiles and passes unit tests; both release and debug APKs build cleanly.
+  - None in code; verify the 1-tap `OTO ↔ GÜNDÜZ` button directly on the car head unit after updating via `v1.0.4`.
+- **Current implementation status:** Compiles cleanly, passes unit tests (`TopwayParserTest`: 3/3, `VersionComparatorTest`: 4/4), and pushed as `v1.0.4`.
 - **Known errors or blockers:** None.
-- **Exact next recommended step:** Commit and push when ready, then bump `versionCode`/`versionName` and tag `v1.0.1` to test the in-app debug/release update flow.
-- **Important files to inspect when continuing:** `.github/workflows/release.yml`, `app/build.gradle.kts`, `app/src/main/java/com/astraj/launcher/update/AppUpdateManager.kt`, `app/src/main/java/com/astraj/launcher/ui/components/ThemeSettingsSheet.kt`.
-- **Tests still to be executed:** Manual on-device test on the car head unit across a version bump.
+- **Exact next recommended step:** Install/update to `v1.0.4` via in-app updater on the head unit and verify `ScreenModeToggleButton` switching between `OTO` and `GÜNDÜZ`.
+- **Important files to inspect when continuing:** `app/src/main/java/com/astraj/launcher/service/TopwayBrightnessController.kt`, `app/src/main/java/com/astraj/launcher/ui/components/ScreenModeToggleButton.kt`, `app/src/main/java/com/astraj/launcher/ui/main/MainScreen.kt`, `app/src/main/java/com/astraj/launcher/ui/main/MainViewModel.kt`.
+- **Tests still to be executed:** Real head unit test of the 1-tap `OTO ↔ GÜNDÜZ` button while BCM illumination is active.

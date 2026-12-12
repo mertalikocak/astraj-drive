@@ -12,6 +12,7 @@ import android.os.Looper
 import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Log
+import com.astraj.launcher.service.ScreenDisplayMode
 import com.astraj.launcher.service.TopwayBrightnessController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -334,6 +335,30 @@ object LightDiagnosticRecorder {
             logLine(appContext, "[TEST] TWUtil parlaklik -> $clamped SONRA: $afterTw | $afterSys")
         }
         return true
+    }
+
+    fun testSetScreenDisplayMode(
+        context: Context,
+        mode: ScreenDisplayMode
+    ) {
+        val appContext = context.applicationContext
+        scope.launch {
+            val res = TopwayBrightnessController.setScreenDisplayMode(appContext, mode)
+            res.fold(
+                onSuccess = { (brightArg, appliedMode) ->
+                    logLine(
+                        appContext,
+                        "[TEST] TWUtil write(0x0102, $brightArg, ${appliedMode.code}) -> ${appliedMode.name} OK"
+                    )
+                },
+                onFailure = { err ->
+                    logLine(
+                        appContext,
+                        "[TEST HATA] TWUtil ekran modu (${mode.name}) basarisiz: ${err.message}"
+                    )
+                }
+            )
+        }
     }
 
     fun exportToDownloads(context: Context): Result<String> {

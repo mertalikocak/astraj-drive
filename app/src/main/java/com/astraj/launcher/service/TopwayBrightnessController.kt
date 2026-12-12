@@ -5,15 +5,23 @@ import android.provider.Settings
 import android.util.Log
 import java.lang.reflect.Modifier
 
+enum class ScreenDisplayMode(val code: Int) {
+    AUTO(0),
+    ALWAYS_DAY(1),
+    ALWAYS_NIGHT(2)
+}
+
 /**
- * Controls Topway hardware backlight brightness via reflection on `android.tw.john.TWUtil`.
+ * Controls Topway hardware backlight brightness & screen day/night mode via reflection on `android.tw.john.TWUtil`.
  * Verified from head unit logs:
- * - `what = 0x0204, arg1 = 0 (day) or 1 (night), arg2 = level (0..10)`
+ * - Brightness: `what = 0x0204, arg1 = 0 (day) or 1 (night), arg2 = level (0..10)`
+ * - Display mode: `what = 0x0102, arg1 = brightness level (0..10), arg2 = 0 (auto) | 1 (always day) | 2 (always night)`
  */
 object TopwayBrightnessController {
 
     private const val TAG = "TopwayBrightness"
     private const val WHAT_BRIGHTNESS = 0x0204
+    private const val WHAT_SCREEN_DISPLAY_MODE = 0x0102
     private const val ARG1_SET_DAY_BRIGHTNESS = 0
     private const val ARG1_SET_NIGHT_BRIGHTNESS = 1
     const val MIN_LEVEL = 0
@@ -28,6 +36,55 @@ object TopwayBrightnessController {
         val arg1 = if (isNightMode) ARG1_SET_NIGHT_BRIGHTNESS else ARG1_SET_DAY_BRIGHTNESS
         val appContext = context.applicationContext
 
+        return writeTwUtil(WHAT_BRIGHTNESS, arg1, clamped).fold(
+            onSuccess = {
+                // Best-effort sync of Topway system seekbar setting if permission is granted
+                try {
+                    if (Settings.System.canWrite(appContext)) {
+                        Settings.System.putInt(
+                            appContext.contentResolver,
+                            "brightseekbar_progress0",
+                            clamped
+                        )
+                    }
+                } catch (_: Exception) {
+                }
+                Result.success(clamped)
+            },
+            onFailure = { t ->
+                Log.w(TAG, "setBrightnessLevel($clamped, isNight=$isNightMode) failed", t)
+                Result.failure(t)
+            }
+        )
+    }
+
+    fun setScreenDisplayMode(
+        context: Context,
+        mode: ScreenDisplayMode
+    ): Result<Pair<Int, ScreenDisplayMode>> {
+        val appContext = context.applicationContext
+        val brightnessArg = when (mode) {
+            ScreenDisplayMode.AUTO,
+            ScreenDisplayMode.ALWAYS_DAY -> readSeekbarProgress(appContext, "brightseekbar_progress1", MAX_LEVEL)
+            ScreenDisplayMode.ALWAYS_NIGHT -> readSeekbarProgress(appContext, "brightseekbar_progress2", 1)
+        }
+
+        return writeTwUtil(WHAT_SCREEN_DISPLAY_MODE, brightnessArg, mode.code).fold(
+            onSuccess = { Result.success(brightnessArg to mode) },
+            onFailure = { t ->
+                Log.w(TAG, "setScreenDisplayMode($mode, bright=$brightnessArg) failed", t)
+                Result.failure(t)
+            }
+        )
+    }
+
+    private fun readSeekbarProgress(context: Context, key: String, defaultValue: Int): Int = try {
+        Settings.System.getInt(context.contentResolver, key).coerceIn(MIN_LEVEL, MAX_LEVEL)
+    } catch (_: Exception) {
+        defaultValue.coerceIn(MIN_LEVEL, MAX_LEVEL)
+    }
+
+    private fun writeTwUtil(what: Int, arg1: Int, arg2: Int): Result<Unit> {
         val cls = try {
             Class.forName("android.tw.john.TWUtil")
         } catch (e: ClassNotFoundException) {
@@ -42,7 +99,7 @@ object TopwayBrightnessController {
                         it.parameterTypes.size == 1 &&
                         it.parameterTypes[0] == ShortArray::class.java
                 }
-                openMethod?.invoke(util, shortArrayOf(WHAT_BRIGHTNESS.toShort()))
+                openMethod?.invoke(util, shortArrayOf(what.toShort()))
 
                 val startMethod = cls.methods.firstOrNull {
                     it.name == "start" && it.parameterTypes.isEmpty()
@@ -57,7 +114,7 @@ object TopwayBrightnessController {
                         it.parameterTypes[2] == Int::class.javaPrimitiveType
                 } ?: return Result.failure(IllegalStateException("TWUtil.write(int, int, int) bulunamadi"))
 
-                writeMethod.invoke(util, WHAT_BRIGHTNESS, arg1, clamped)
+                writeMethod.invoke(util, what, arg1, arg2)
             } finally {
                 try {
                     val stopMethod = cls.methods.firstOrNull {
@@ -76,22 +133,8 @@ object TopwayBrightnessController {
                     Log.w(TAG, "close() failed: ${t.message}")
                 }
             }
-
-            // Best-effort sync of Topway system seekbar setting if permission is granted
-            try {
-                if (Settings.System.canWrite(appContext)) {
-                    Settings.System.putInt(
-                        appContext.contentResolver,
-                        "brightseekbar_progress0",
-                        clamped
-                    )
-                }
-            } catch (_: Exception) {
-            }
-
-            Result.success(clamped)
+            Result.success(Unit)
         } catch (t: Throwable) {
-            Log.w(TAG, "setBrightnessLevel($clamped, isNight=$isNightMode) failed", t)
             Result.failure(t)
         }
     }

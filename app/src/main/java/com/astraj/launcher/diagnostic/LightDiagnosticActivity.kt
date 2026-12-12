@@ -58,6 +58,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.astraj.launcher.service.ScreenDisplayMode
 import com.astraj.launcher.ui.theme.AstraJLauncherTheme
 import com.astraj.launcher.ui.theme.OpelCockpitCard
 import com.astraj.launcher.ui.theme.OpelCockpitSurface
@@ -447,6 +448,36 @@ private fun LightDiagnosticScreen(onClose: () -> Unit) {
                             contentPadding = PaddingValues(horizontal = 6.dp)
                         ) {
                             Text(text = "PARLAKLIK 1", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        val modeButtons = listOf(
+                            "OTO" to ScreenDisplayMode.AUTO,
+                            "GÜNDÜZ" to ScreenDisplayMode.ALWAYS_DAY,
+                            "GECE" to ScreenDisplayMode.ALWAYS_NIGHT
+                        )
+                        modeButtons.forEach { (label, mode) ->
+                            Button(
+                                onClick = {
+                                    LightDiagnosticRecorder.testSetScreenDisplayMode(context, mode)
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(36.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = OpelCockpitCard,
+                                    contentColor = OpelTextPrimary
+                                ),
+                                border = BorderStroke(1.dp, OpelMetallicBorder),
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(horizontal = 4.dp)
+                            ) {
+                                Text(text = label, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }
