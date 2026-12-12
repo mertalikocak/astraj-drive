@@ -67,6 +67,8 @@ class MainViewModel(
     private val _isAlwaysDayMode = MutableStateFlow(false)
     val isAlwaysDayMode: StateFlow<Boolean> = _isAlwaysDayMode.asStateFlow()
 
+    private var hasResetDisplayModeOnLaunch = false
+
     private val _launcherSettings = MutableStateFlow(LauncherSettings())
     val launcherSettings: StateFlow<LauncherSettings> = _launcherSettings.asStateFlow()
 
@@ -260,6 +262,20 @@ class MainViewModel(
             } else {
                 _userMessage.emit(AppStrings.screenModeFailed(lang))
             }
+        }
+    }
+
+    fun resetDisplayModeToAutoOnLaunch(context: Context) {
+        if (hasResetDisplayModeOnLaunch) return
+        hasResetDisplayModeOnLaunch = true
+        resetDisplayModeToAuto(context)
+    }
+
+    fun resetDisplayModeToAuto(context: Context) {
+        _isAlwaysDayMode.value = false
+        val appContext = context.applicationContext
+        viewModelScope.launch(Dispatchers.IO) {
+            TopwayBrightnessController.setScreenDisplayMode(appContext, ScreenDisplayMode.AUTO)
         }
     }
 

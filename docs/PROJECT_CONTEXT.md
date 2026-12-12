@@ -28,20 +28,19 @@ Astra J Drive (`com.astraj.launcher`) is an Android automotive home launcher bui
 - CI Release: Push a Git tag matching `v*` (e.g., `v1.0.0`) or run `workflow_dispatch` on GitHub Actions.
 
 ## Current Development Status
-- GitHub Releases workflow (`v1.0.6` published with both release and debug APKs) and in-app GitHub updater implemented and verified.
+- GitHub Releases workflow (`v1.0.7` published with both release and debug APKs) and in-app GitHub updater implemented and verified.
 - Debug builds display `DEBUG` indicators in Settings and sign with the release keystore in CI so debug updates install in-place without signature conflicts.
-- Topway MCU screen mode toggle (`0x0102`, `arg1 = 1`, `arg2 = 0/1/2` for Auto/Always Day/Always Night) verified via `MOD PROBE` logs and fixed in `TopwayBrightnessController`.
+- Topway MCU screen mode toggle (`0x0102`, `arg1 = 1`, `arg2 = 0/1/2` for Auto/Always Day/Always Night) verified via `MOD PROBE` logs, positioned on the driver-side top-left corner, and configured to auto-reset to `AUTO` on launch/boot/screen wake.
 
 ## Session Handoff
 - **Completed this session:**
-  - Verified from `MOD PROBE` logcat that `PROBE 2/8` (`write(0x0102, 1, 0)`) selects Auto Mode and `PROBE 4/8` (`write(0x0102, 1, 1)`) switches the head unit to Always Day (`Illumin_IO 1`, `__Video_IlluminDet 0`, `arg1=a arg2=1`).
-  - Fixed `TopwayBrightnessController.setScreenDisplayMode` to send `write(0x0102, 1, mode.code)`.
-  - Removed temporary `probeScreenDisplayModeDay` / `testProbeScreenMode` / `MOD PROBE` button and verified `testDebugUnitTest assembleDebug assembleRelease`.
-  - Bumped version to `1.0.6` (`versionCode = 7`), committed, tagged `v1.0.6`, and pushed to GitHub.
+  - Moved `ScreenModeToggleButton` to top-left (`Alignment.TopStart` / `Alignment.CenterStart`) on both Sport and Classic home screens in `MainScreen`.
+  - Added `MainViewModel.resetDisplayModeToAutoOnLaunch` / `resetDisplayModeToAuto`, launch reset + `ACTION_SCREEN_ON` receiver in `MainActivity`, and boot reset in `BootReceiver`.
+  - Bumped version to `1.0.7` (`versionCode = 8`), verified unit tests, committed, tagged `v1.0.7`, and pushed to GitHub.
 - **Remaining/incomplete work:**
-  - None in code; verify the 1-tap `OTO ↔ GÜNDÜZ` toggle directly on the car head unit with `v1.0.6`.
-- **Current implementation status:** Compiles cleanly, passes unit tests (`TopwayParserTest`: 3/3, `VersionComparatorTest`: 4/4), and pushed as `v1.0.6`.
+  - None in code; verify `v1.0.7` on the car head unit tomorrow.
+- **Current implementation status:** Compiles cleanly, passes unit tests (`TopwayParserTest`: 3/3, `VersionComparatorTest`: 4/4), and pushed as `v1.0.7`.
 - **Known errors or blockers:** None.
-- **Exact next recommended step:** Update to `v1.0.6` via in-app updater on the head unit and verify 1-tap `OTO ↔ GÜNDÜZ` toggling.
-- **Important files to inspect when continuing:** `app/src/main/java/com/astraj/launcher/service/TopwayBrightnessController.kt`, `app/src/main/java/com/astraj/launcher/ui/components/ScreenModeToggleButton.kt`, `app/src/main/java/com/astraj/launcher/ui/main/MainScreen.kt`, `app/src/main/java/com/astraj/launcher/ui/main/MainViewModel.kt`.
-- **Tests still to be executed:** On-device test of the fixed 1-tap `OTO ↔ GÜNDÜZ` button in `v1.0.6`.
+- **Exact next recommended step:** Update to `v1.0.7` via in-app updater on the head unit and verify the top-left `OTO ↔ GÜNDÜZ` toggle and auto-reset on launch/wake.
+- **Important files to inspect when continuing:** `app/src/main/java/com/astraj/launcher/ui/main/MainScreen.kt`, `app/src/main/java/com/astraj/launcher/ui/main/MainViewModel.kt`, `app/src/main/java/com/astraj/launcher/MainActivity.kt`, `app/src/main/java/com/astraj/launcher/service/BootReceiver.kt`.
+- **Tests still to be executed:** On-device test of `v1.0.7` on the car head unit.

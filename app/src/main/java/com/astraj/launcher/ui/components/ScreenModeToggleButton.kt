@@ -32,7 +32,7 @@ import com.astraj.launcher.ui.theme.OpelMetallicBorder
 import com.astraj.launcher.ui.theme.OpelTextSecondary
 
 /**
- * 1-tap screen display mode pill button (Auto <-> Always Day) placed in the top-right corner
+ * 1-tap screen display mode pill button (Auto <-> Always Day) placed in the top-left (driver-side) corner
  * of both Classic and Sport cockpit themes.
  */
 @Composable

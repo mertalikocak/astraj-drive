@@ -1,5 +1,17 @@
 # Changelog
 
+### [2026-12-12] - Driver-Side Top-Left Display Mode Button & Auto-Reset on Boot/Wake
+
+**Summary:** Moved `ScreenModeToggleButton` to the top-left (driver-side) corner on both Sport and Classic themes for easier reach, and added automatic silent resets back to `ScreenDisplayMode.AUTO` on launcher startup, boot completed, and `ACTION_SCREEN_ON` wakeups.
+**Modified files:**
+- `app/src/main/java/com/astraj/launcher/ui/main/MainScreen.kt`
+- `app/src/main/java/com/astraj/launcher/ui/components/ScreenModeToggleButton.kt`
+- `app/src/main/java/com/astraj/launcher/ui/main/MainViewModel.kt`
+- `app/src/main/java/com/astraj/launcher/MainActivity.kt`
+- `app/src/main/java/com/astraj/launcher/service/BootReceiver.kt`
+**Tests:**
+- `gradlew.bat --no-daemon --console=plain testDebugUnitTest assembleDebug assembleRelease`: PASSED (`TopwayParserTest`: 3/3, `VersionComparatorTest`: 4/4).
+
 ### [2026-12-12] - Fix Topway 0x0102 Display Mode Command (`write(0x0102, 1, mode)`)
 
 **Summary:** Confirmed via `MOD PROBE` head-unit logcat that `TWUtil.write(0x0102, 1, 0)` sets Auto Mode (`IlluminDet 1`), `TWUtil.write(0x0102, 1, 1)` sets Always Day Mode (`Illumin_IO 1`, `IlluminDet 0`, day brightness `0x0a`), and `TWUtil.write(0x0102, 1, 2)` sets Always Night Mode. Updated `TopwayBrightnessController.setScreenDisplayMode` to send `arg1 = 1` instead of seekbar brightness, and removed the temporary `MOD PROBE` diagnostic button/method.

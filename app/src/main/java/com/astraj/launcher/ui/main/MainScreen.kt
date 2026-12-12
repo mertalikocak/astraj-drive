@@ -378,8 +378,8 @@ private fun SportHomeContent(
                 appLanguage = launcherSettings.appLanguage,
                 onClick = onToggleAlwaysDay,
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 14.dp, end = 22.dp)
+                    .align(Alignment.TopStart)
+                    .padding(top = 14.dp, start = 26.dp)
             )
         }
 
@@ -569,8 +569,8 @@ private fun ClassicCockpitHomeContent(
                     appLanguage = launcherSettings.appLanguage,
                     onClick = onToggleAlwaysDay,
                     modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(end = 22.dp)
+                        .align(Alignment.CenterStart)
+                        .padding(start = 22.dp)
                 )
             }
 

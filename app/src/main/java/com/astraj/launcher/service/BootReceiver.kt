@@ -15,7 +15,12 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action
         if (action == Intent.ACTION_BOOT_COMPLETED || action == "android.intent.action.QUICKBOOT_POWERON") {
-            Log.i(TAG, "Boot broadcast received: $action. Starting TopwayBtLogcatService...")
+            Log.i(TAG, "Boot broadcast received: $action. Resetting screen display mode to AUTO and starting service...")
+
+            val appContext = context.applicationContext
+            Thread {
+                TopwayBrightnessController.setScreenDisplayMode(appContext, ScreenDisplayMode.AUTO)
+            }.start()
 
             // 1. Önce servisi başlat
             try {

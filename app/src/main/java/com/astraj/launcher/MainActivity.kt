@@ -1,10 +1,14 @@
 package com.astraj.launcher
 
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -18,6 +22,14 @@ import com.astraj.launcher.ui.theme.AstraJLauncherTheme
 class MainActivity : ComponentActivity() {
 
     private lateinit var viewModel: MainViewModel
+
+    private val screenOnReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_SCREEN_ON && ::viewModel.isInitialized) {
+                viewModel.resetDisplayModeToAuto(context.applicationContext)
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,6 +65,14 @@ class MainActivity : ComponentActivity() {
         }
 
         viewModel = ViewModelProvider(this, factory)[MainViewModel::class.java]
+        viewModel.resetDisplayModeToAutoOnLaunch(applicationContext)
+
+        ContextCompat.registerReceiver(
+            this,
+            screenOnReceiver,
+            IntentFilter(Intent.ACTION_SCREEN_ON),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -103,6 +123,14 @@ class MainActivity : ComponentActivity() {
         if (hasFocus) {
             hideSystemBars()
         }
+    }
+
+    override fun onDestroy() {
+        try {
+            unregisterReceiver(screenOnReceiver)
+        } catch (_: Exception) {
+        }
+        super.onDestroy()
     }
 
     private fun hideSystemBars() {
