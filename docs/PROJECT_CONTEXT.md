@@ -28,19 +28,19 @@ Astra J Drive (`com.astraj.launcher`) is an Android automotive home launcher bui
 - CI Release: Push a Git tag matching `v*` (e.g., `v1.0.0`) or run `workflow_dispatch` on GitHub Actions.
 
 ## Current Development Status
-- GitHub Releases workflow (`v1.0.7` published with both release and debug APKs) and in-app GitHub updater implemented and verified.
-- Debug builds display `DEBUG` indicators in Settings and sign with the release keystore in CI so debug updates install in-place without signature conflicts.
-- Topway MCU screen mode toggle (`0x0102`, `arg1 = 1`, `arg2 = 0/1/2` for Auto/Always Day/Always Night) verified via `MOD PROBE` logs, positioned on the driver-side top-left corner, and configured to auto-reset to `AUTO` on launch/boot/screen wake.
+- GitHub Releases workflow (`v1.1.0` published with both release and debug APKs) and in-app GitHub updater implemented and verified.
+- Debug builds display `DEBUG` indicators and `LightDiagnosticActivity` in Settings, and sign with the release keystore in CI; release builds omit the diagnostic UI card and activity manifest entry.
+- Topway MCU screen mode toggle (`0x0102`, `arg1 = 1`, `arg2 = 0/1/2` for Auto/Always Day/Always Night) verified via `MOD PROBE` logs, rendered as a driver-side top-left icon-only circular button (`ScreenModeToggleButton`), and configured to auto-reset to `AUTO` on launch/boot/screen wake.
 
 ## Session Handoff
 - **Completed this session:**
-  - Moved `ScreenModeToggleButton` to top-left (`Alignment.TopStart` / `Alignment.CenterStart`) on both Sport and Classic home screens in `MainScreen`.
-  - Added `MainViewModel.resetDisplayModeToAutoOnLaunch` / `resetDisplayModeToAuto`, launch reset + `ACTION_SCREEN_ON` receiver in `MainActivity`, and boot reset in `BootReceiver`.
-  - Bumped version to `1.0.7` (`versionCode = 8`), verified unit tests, committed, tagged `v1.0.7`, and pushed to GitHub.
+  - Simplified `ScreenModeToggleButton` to a `40.dp` `CircleShape` icon-only toggle (`BrightnessAuto` ↔ `WbSunny`) without text labels.
+  - Scoped `LightDiagnosticActivity` and its Settings card to debug builds only (`app/src/debug/AndroidManifest.xml` and `BuildConfig.DEBUG`).
+  - Bumped version to `1.1.0` (`versionCode = 9`), verified `testDebugUnitTest assembleDebug assembleRelease`, committed, tagged `v1.1.0`, and pushed to GitHub.
 - **Remaining/incomplete work:**
-  - None in code; verify `v1.0.7` on the car head unit tomorrow.
-- **Current implementation status:** Compiles cleanly, passes unit tests (`TopwayParserTest`: 3/3, `VersionComparatorTest`: 4/4), and pushed as `v1.0.7`.
+  - None in code; verify `v1.1.0` release/debug APKs on the car head unit.
+- **Current implementation status:** Compiles cleanly, passes unit tests (`TopwayParserTest`: 3/3, `VersionComparatorTest`: 4/4), and pushed as `v1.1.0`.
 - **Known errors or blockers:** None.
-- **Exact next recommended step:** Update to `v1.0.7` via in-app updater on the head unit and verify the top-left `OTO ↔ GÜNDÜZ` toggle and auto-reset on launch/wake.
-- **Important files to inspect when continuing:** `app/src/main/java/com/astraj/launcher/ui/main/MainScreen.kt`, `app/src/main/java/com/astraj/launcher/ui/main/MainViewModel.kt`, `app/src/main/java/com/astraj/launcher/MainActivity.kt`, `app/src/main/java/com/astraj/launcher/service/BootReceiver.kt`.
-- **Tests still to be executed:** On-device test of `v1.0.7` on the car head unit.
+- **Exact next recommended step:** Install/update `v1.1.0` (release or debug) via in-app updater on the head unit.
+- **Important files to inspect when continuing:** `app/src/main/java/com/astraj/launcher/ui/components/ScreenModeToggleButton.kt`, `app/src/main/java/com/astraj/launcher/ui/components/ThemeSettingsSheet.kt`, `app/src/debug/AndroidManifest.xml`, `app/src/main/java/com/astraj/launcher/service/TopwayBrightnessController.kt`.
+- **Tests still to be executed:** On-device verification of `v1.1.0` on the car head unit.

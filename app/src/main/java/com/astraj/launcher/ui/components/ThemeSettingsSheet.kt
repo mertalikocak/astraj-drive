@@ -2176,62 +2176,64 @@ private fun PermissionsSettingsView(
                 }
             }
 
-            // 5. FAR & PARLAKLIK DİAGNOSTİK ARACI
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(OpelCockpitSurface)
-                    .border(1.dp, OpelMetallicBorder, RoundedCornerShape(10.dp))
-                    .padding(16.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+            // 5. FAR & PARLAKLIK DİAGNOSTİK ARACI (yalnızca debug sürümünde)
+            if (com.astraj.launcher.BuildConfig.DEBUG) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(OpelCockpitSurface)
+                        .border(1.dp, OpelMetallicBorder, RoundedCornerShape(10.dp))
+                        .padding(16.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = if (lang == AppLanguage.TURKISH) "FAR & PARLAKLIK DİAGNOSTİK" else "HEADLIGHT & BRIGHTNESS DIAGNOSTIC",
-                            color = OpelTextPrimary,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = if (lang == AppLanguage.TURKISH)
-                                "Far anahtarı (AUTO/Manuel) ve parlaklık sinyallerini kaydet"
-                            else
-                                "Record headlight switch (AUTO/Manual) and brightness signals",
-                            color = OpelTextMuted,
-                            fontSize = 11.sp
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Button(
-                        onClick = {
-                            val intent = Intent(
-                                context,
-                                com.astraj.launcher.diagnostic.LightDiagnosticActivity::class.java
-                            )
-                            try {
-                                context.startActivity(intent)
-                            } catch (_: Exception) {
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = OpelPrimaryRed,
-                            contentColor = Color.White
-                        ),
-                        shape = RoundedCornerShape(8.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = if (lang == AppLanguage.TURKISH) "TESTİ AÇ" else "OPEN TEST",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (lang == AppLanguage.TURKISH) "FAR & PARLAKLIK DİAGNOSTİK" else "HEADLIGHT & BRIGHTNESS DIAGNOSTIC",
+                                color = OpelTextPrimary,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.sp
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = if (lang == AppLanguage.TURKISH)
+                                    "Far anahtarı (AUTO/Manuel) ve parlaklık sinyallerini kaydet"
+                                else
+                                    "Record headlight switch (AUTO/Manual) and brightness signals",
+                                color = OpelTextMuted,
+                                fontSize = 11.sp
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Button(
+                            onClick = {
+                                val intent = Intent(
+                                    context,
+                                    com.astraj.launcher.diagnostic.LightDiagnosticActivity::class.java
+                                )
+                                try {
+                                    context.startActivity(intent)
+                                } catch (_: Exception) {
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = OpelPrimaryRed,
+                                contentColor = Color.White
+                            ),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                text = if (lang == AppLanguage.TURKISH) "TESTİ AÇ" else "OPEN TEST",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             }

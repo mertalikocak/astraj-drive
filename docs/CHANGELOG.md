@@ -1,5 +1,25 @@
 # Changelog
 
+### [2026-12-15] - Release v1.1.0: Icon-Only Display Mode Toggle & Debug-Only Diagnostics
+
+**Summary:** Restricted the `LightDiagnosticActivity` manifest declaration and Settings entry card to `debug` builds only (`BuildConfig.DEBUG` + `app/src/debug/AndroidManifest.xml`), combined with the `40.dp` icon-only `ScreenModeToggleButton`, driver-side top-left placement, and auto-reset-to-Auto on boot/wake for `v1.1.0`.
+**Modified files:**
+- `app/build.gradle.kts` (`versionCode = 9`, `versionName = "1.1.0"`)
+- `app/src/main/java/com/astraj/launcher/ui/components/ThemeSettingsSheet.kt`
+- `app/src/main/AndroidManifest.xml`
+- `app/src/debug/AndroidManifest.xml` (new)
+- `app/src/main/java/com/astraj/launcher/ui/components/ScreenModeToggleButton.kt`
+**Tests:**
+- `gradlew.bat --no-daemon --console=plain testDebugUnitTest assembleDebug assembleRelease`: PASSED (`TopwayParserTest`: 3/3, `VersionComparatorTest`: 4/4).
+
+### [2026-12-15] - Icon-Only Circular Screen Mode Toggle Button
+
+**Summary:** Simplified `ScreenModeToggleButton` into a compact `40.dp` circular icon-only toggle (`CircleShape`), keeping only the Auto (`BrightnessAuto`) and Always Day (`WbSunny`) icons without the text label while preserving high-contrast state styling and `contentDescription`.
+**Modified files:**
+- `app/src/main/java/com/astraj/launcher/ui/components/ScreenModeToggleButton.kt`
+**Tests:**
+- `gradlew.bat --no-daemon --console=plain testDebugUnitTest assembleDebug assembleRelease`: PASSED (`TopwayParserTest`: 3/3, `VersionComparatorTest`: 4/4).
+
 ### [2026-12-12] - Driver-Side Top-Left Display Mode Button & Auto-Reset on Boot/Wake
 
 **Summary:** Moved `ScreenModeToggleButton` to the top-left (driver-side) corner on both Sport and Classic themes for easier reach, and added automatic silent resets back to `ScreenDisplayMode.AUTO` on launcher startup, boot completed, and `ACTION_SCREEN_ON` wakeups.

@@ -92,13 +92,6 @@
             android:name=".service.TopwayBtLogcatService"
             android:exported="false" />
 
-        <activity
-            android:name=".diagnostic.LightDiagnosticActivity"
-            android:exported="true"
-            android:screenOrientation="sensorLandscape"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
-            android:theme="@style/Theme.AstraJLauncher" />
-
         <service
             android:name=".service.AstraMediaNotificationListenerService"
             android:label="Astra J Media Listener"
