@@ -1,5 +1,13 @@
 # Changelog
 
+### [2026-12-16] - Max Day Brightness When Switching to Always Day Mode
+
+**Summary:** Updated `MainViewModel.toggleAlwaysDayMode` so switching into Always Day mode (`0x0102`, `arg1 = 1, arg2 = 1`) also waits `150ms` and raises Topway Day backlight brightness (`0x0204`, `isNightMode = false`) to `MAX_LEVEL` (`10`) without altering Night brightness.
+**Modified files:**
+- `app/src/main/java/com/astraj/launcher/ui/main/MainViewModel.kt`
+**Tests:**
+- `gradlew.bat --no-daemon --console=plain testDebugUnitTest assembleDebug assembleRelease`: PASSED (`TopwayParserTest`: 3/3, `VersionComparatorTest`: 4/4).
+
 ### [2026-12-15] - Release v1.1.0: Icon-Only Display Mode Toggle & Debug-Only Diagnostics
 
 **Summary:** Restricted the `LightDiagnosticActivity` manifest declaration and Settings entry card to `debug` builds only (`BuildConfig.DEBUG` + `app/src/debug/AndroidManifest.xml`), combined with the `40.dp` icon-only `ScreenModeToggleButton`, driver-side top-left placement, and auto-reset-to-Auto on boot/wake for `v1.1.0`.

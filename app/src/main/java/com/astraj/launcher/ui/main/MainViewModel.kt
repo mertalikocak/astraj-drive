@@ -21,6 +21,7 @@ import com.astraj.launcher.update.UpdateState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -259,6 +260,14 @@ class MainViewModel(
                     if (targetAlwaysDay) AppStrings.screenModeSwitchedToDay(lang)
                     else AppStrings.screenModeSwitchedToAuto(lang)
                 )
+                if (targetAlwaysDay) {
+                    delay(150L)
+                    TopwayBrightnessController.setBrightnessLevel(
+                        context = appContext,
+                        level = TopwayBrightnessController.MAX_LEVEL,
+                        isNightMode = false
+                    )
+                }
             } else {
                 _userMessage.emit(AppStrings.screenModeFailed(lang))
             }

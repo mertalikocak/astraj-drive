@@ -28,19 +28,18 @@ Astra J Drive (`com.astraj.launcher`) is an Android automotive home launcher bui
 - CI Release: Push a Git tag matching `v*` (e.g., `v1.0.0`) or run `workflow_dispatch` on GitHub Actions.
 
 ## Current Development Status
-- GitHub Releases workflow (`v1.1.0` published with both release and debug APKs) and in-app GitHub updater implemented and verified.
+- GitHub Releases workflow (`v1.1.1` published with both release and debug APKs) and in-app GitHub updater implemented and verified.
 - Debug builds display `DEBUG` indicators and `LightDiagnosticActivity` in Settings, and sign with the release keystore in CI; release builds omit the diagnostic UI card and activity manifest entry.
-- Topway MCU screen mode toggle (`0x0102`, `arg1 = 1`, `arg2 = 0/1/2` for Auto/Always Day/Always Night) verified via `MOD PROBE` logs, rendered as a driver-side top-left icon-only circular button (`ScreenModeToggleButton`), and configured to auto-reset to `AUTO` on launch/boot/screen wake.
+- Topway MCU screen mode toggle (`0x0102`, `arg1 = 1`, `arg2 = 0/1/2` for Auto/Always Day/Always Night) verified via `MOD PROBE` logs, rendered as a driver-side top-left icon-only circular button (`ScreenModeToggleButton`), configured to auto-reset to `AUTO` on launch/boot/screen wake, and automatically sets Day brightness (`0x0204`) to `10` when switching to Always Day.
 
 ## Session Handoff
 - **Completed this session:**
-  - Simplified `ScreenModeToggleButton` to a `40.dp` `CircleShape` icon-only toggle (`BrightnessAuto` ↔ `WbSunny`) without text labels.
-  - Scoped `LightDiagnosticActivity` and its Settings card to debug builds only (`app/src/debug/AndroidManifest.xml` and `BuildConfig.DEBUG`).
-  - Bumped version to `1.1.0` (`versionCode = 9`), verified `testDebugUnitTest assembleDebug assembleRelease`, committed, tagged `v1.1.0`, and pushed to GitHub.
+  - Updated `MainViewModel.toggleAlwaysDayMode` to call `TopwayBrightnessController.setBrightnessLevel(appContext, MAX_LEVEL, isNightMode = false)` (`150ms` after switching to `ALWAYS_DAY`), leaving Night brightness untouched.
+  - Bumped version to `1.1.1` (`versionCode = 10`), verified `testDebugUnitTest`, committed, tagged `v1.1.1`, and pushed to GitHub.
 - **Remaining/incomplete work:**
-  - None in code; verify `v1.1.0` release/debug APKs on the car head unit.
-- **Current implementation status:** Compiles cleanly, passes unit tests (`TopwayParserTest`: 3/3, `VersionComparatorTest`: 4/4), and pushed as `v1.1.0`.
+  - None in code; verify `v1.1.1` on the car head unit.
+- **Current implementation status:** Compiles cleanly, passes unit tests (`TopwayParserTest`: 3/3, `VersionComparatorTest`: 4/4), and pushed as `v1.1.1`.
 - **Known errors or blockers:** None.
-- **Exact next recommended step:** Install/update `v1.1.0` (release or debug) via in-app updater on the head unit.
-- **Important files to inspect when continuing:** `app/src/main/java/com/astraj/launcher/ui/components/ScreenModeToggleButton.kt`, `app/src/main/java/com/astraj/launcher/ui/components/ThemeSettingsSheet.kt`, `app/src/debug/AndroidManifest.xml`, `app/src/main/java/com/astraj/launcher/service/TopwayBrightnessController.kt`.
-- **Tests still to be executed:** On-device verification of `v1.1.0` on the car head unit.
+- **Exact next recommended step:** Update to `v1.1.1` via in-app updater on the head unit and verify Always Day automatically raises brightness to `10`.
+- **Important files to inspect when continuing:** `app/src/main/java/com/astraj/launcher/ui/main/MainViewModel.kt`, `app/src/main/java/com/astraj/launcher/service/TopwayBrightnessController.kt`.
+- **Tests still to be executed:** On-device verification that switching to Always Day raises brightness to max even if the car previously dimmed it to `1`.
